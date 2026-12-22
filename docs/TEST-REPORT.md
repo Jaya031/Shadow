@@ -59,3 +59,4 @@ The test playlist was deleted and the settings were put back.
 - First run of the 14 screen tests: 13 passed. The new swipe test found two faults: a swipe on the accent button could open its panel, and a swipe on the speed value did nothing. Both are corrected.
 - After the correction, the swipe test passes from the accent button and from the three parts of the speed control.
 - `testTouchControls` (speed list, skips) did not reach the player in its last finished run, because the test tapped a point that the mini player covers. The test is corrected, but no finished run confirms it.
+- A complete run started after the correction, and the owner stopped it. Before the stop, 27 tests passed and 2 screen tests failed: `testChunkFromStartToEnd` and `testLargeText`. Both passed in the run before the correction. The cause is not known, because the stop removed the details. Run them again before the next release.
