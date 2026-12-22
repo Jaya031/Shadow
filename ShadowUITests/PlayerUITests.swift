@@ -72,6 +72,21 @@ final class PlayerUITests: UITestCase {
         tap("Repeat this line"); wait("repeat on") { button("Repeat this line").value as? String == "On" }
         tap("Repeat this line"); wait("repeat off") { button("Repeat this line").value as? String == "Off" }
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accent:'")).firstMatch.tap(); see(app.staticTexts["Listen for"])
+        tap("Settings"); see(app.navigationBars["Settings"]); tap("Done"); see(app.staticTexts["Listen for"])
+    }
+
+    /// The player has no close arrow: a swipe down from any part of the header closes it, and never presses a button.
+    func testSwipeDownClosesThePlayer() {
+        openPlayer(); tap("Pause")
+        let accent = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accent:'")).firstMatch
+        for (name, start) in [("accent", accent), ("minus", button("Slower")), ("speed", button("Speed 1×")), ("plus", button("Faster"))] {
+            let from = see(start).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 60)), withVelocity: .slow, thenHoldForDuration: 0.2)
+            XCTAssertTrue(see(button("Speed 1×")).isHittable, "\(name): a short swipe keeps the player open and presses nothing")
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 350)))
+            wait("\(name): player closed") { !button("Slower").exists }
+            tap("Open player, My first week in London")
+        }
     }
 
     func testScrubAndRotate() {
@@ -86,7 +101,7 @@ final class PlayerUITests: UITestCase {
     func testLargeText() {
         relaunch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
         openPlayer(); tap("Pause")
-        for label in ["Play", "Back 10 seconds", "Forward 10 seconds", "Practise a chunk", "Repeat this line", "Slower", "Settings", "Close player"] {
+        for label in ["Play", "Back 10 seconds", "Forward 10 seconds", "Practise a chunk", "Repeat this line", "Slower", "Faster"] {
             XCTAssertTrue(see(button(label)).isHittable, label)
         }
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.lifetime = .keepAlways; shot.name = "large-text"; add(shot)

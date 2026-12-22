@@ -27,6 +27,13 @@ The owner asked for the app to be built directly, so the choices marked "Claude'
 
 "Reverse engineer Apple Music" is read as: reproduce the visible behaviour with original code. No Apple code or assets are copied.
 
+## Player header (changed by the owner on 22 December 2026, after version 1.0)
+
+- The speed control (minus, value, plus) is at the top right. It was below the position bar.
+- The down arrow is removed. A swipe down from the header closes the player. The small bar at the top is also a button, for VoiceOver and for people who cannot swipe.
+- The speed list is a popover, not an iOS menu. A menu keeps the touch, and then a swipe that starts on it cannot close the player.
+- The settings button is removed. Settings open from the accent sheet. A clip with no accent shows a small settings button in the same place.
+
 ## AirPods
 
 AirPods do not send "double press". iOS converts it to `nextTrackCommand`, and a triple press to `previousTrackCommand`.

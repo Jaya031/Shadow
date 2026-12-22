@@ -34,6 +34,9 @@ extension Clip {
 
 struct AccentSheet: View {
     let accent: Accent
+    /// The player has no settings button of its own, so its accent sheet has one.
+    var offersSettings = false
+    @State private var showSettings = false
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -43,6 +46,12 @@ struct AccentSheet: View {
                         Text(accent.name).font(.title.bold())
                         if !accent.place.isEmpty { Text(accent.place).foregroundStyle(.secondary) }
                     }
+                }
+                if offersSettings {
+                    Button { showSettings = true } label: {
+                        Label("Settings", systemImage: "gearshape").font(.body.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 32)
+                    }
+                    .buttonStyle(.glass)
                 }
                 if !accent.about.isEmpty { Text(accent.about).font(.title3) }
                 if !accent.listenFor.isEmpty {
@@ -55,6 +64,7 @@ struct AccentSheet: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(24).padding(.top, 8)
         }
+        .sheet(isPresented: $showSettings) { SettingsView() }
         .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
     }
 }

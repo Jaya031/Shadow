@@ -17,7 +17,7 @@ Date: 22 December 2026. Simulator: iPhone 17. The last full run took 6 minutes.
 | Code coverage of the app | 96.6% of the lines (33.9% before this work) |
 | Clip tool on the Mac | 11 of 11 pass, every line inside its functions ran |
 | User scenarios by hand | 5 of 5 pass |
-| Build for a real iPhone | Succeeds, without errors. Not installed on an iPhone. |
+| Build for a real iPhone | Succeeds. Version 1.0 was installed on an iPhone 14 Pro with iOS 27.0.1, and it opens. Its features were not tested there yet. |
 
 ## User scenarios
 
@@ -45,10 +45,17 @@ The test playlist was deleted and the settings were put back.
 
 - iOS logs "AttributeGraph: cycle detected" for the mini player. A change that removed most of these warnings left the mini player on "Not playing", so the change was reversed. The warning was seen when the app ran directly. The logs of the hidden copies do not show it. It had no visible effect in these tests.
 - `testLookupPausesAndResumes`, `testSettings` and `testTouchControls` failed in one earlier run, when the Mac was overloaded. They pass in the last run. The cause was not proved.
-- Not tested: a real iPhone, AirPods presses, the Lock Screen, Siri, iOS 27 and AirDrop. The tests send the same commands that AirPods send, but not from real AirPods.
+- Not tested: the features on a real iPhone, AirPods presses, the Lock Screen, Siri and AirDrop. The tests send the same commands that AirPods send, but not from real AirPods.
 
 ## Run the tests again
 
 - App: `tools/run-tests.sh all`. Use `SHADOW_WORKERS=2` before it if the Mac is busy.
 - Clip tool: `cd tools && python3 test_shadowclip.py`
 - Do not use the visible simulator during the app tests.
+
+## After version 1.0: new player header
+
+- The results above are for version 1.0. The complete test set was not finished for the new header, because the owner stopped it.
+- First run of the 14 screen tests: 13 passed. The new swipe test found two faults: a swipe on the accent button could open its panel, and a swipe on the speed value did nothing. Both are corrected.
+- After the correction, the swipe test passes from the accent button and from the three parts of the speed control.
+- `testTouchControls` (speed list, skips) did not reach the player in its last finished run, because the test tapped a point that the mini player covers. The test is corrected, but no finished run confirms it.

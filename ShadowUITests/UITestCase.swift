@@ -42,7 +42,9 @@ import XCTest
 
     func openPlayer() {
         see(button("More for My first week in London"))
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'My first week in London'")).firstMatch.tap()
+        // The mini player can cover the middle of the row, so this taps near the top of the row.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'My first week in London'")).firstMatch
+            .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
         see(button("Close player"))
     }
 

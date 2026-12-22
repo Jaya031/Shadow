@@ -68,7 +68,7 @@ struct PlayerView: View {
         .onChange(of: keepAwake) { _, on in UIApplication.shared.isIdleTimerDisabled = on && player.isPlaying }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .sheet(isPresented: $showSettings) { SettingsView() }
-        .sheet(item: $shownAccent) { AccentSheet(accent: $0) }
+        .sheet(item: $shownAccent) { AccentSheet(accent: $0, offersSettings: true) }
         .sensoryFeedback(.impact(weight: .medium), trigger: haptic)
         .sheet(item: $held, onDismiss: { if resumeAfterLookup { player.play() } }) { item in
             LookupSheet(word: item.word.t, glossary: clip.glossary)
@@ -96,7 +96,10 @@ struct PlayerView: View {
 
     private func header(_ clip: Clip) -> some View {
         VStack(spacing: 10) {
-            Capsule().fill(.white.opacity(0.4)).frame(width: 38, height: 5).accessibilityHidden(true)
+            // Swipe down closes the player. The bar is also a button, for VoiceOver and for people who cannot swipe.
+            Button { dismiss() } label: { Capsule().fill(.white.opacity(0.4)).frame(width: 38, height: 5).frame(width: 120, height: 24).contentShape(.rect) }
+                .padding(.vertical, -9.5)
+                .accessibilityLabel("Close player")
             HStack(spacing: 12) {
                 ArtworkTile(clip: clip, image: player.artwork, size: 52)
                 VStack(alignment: .leading, spacing: 2) {
@@ -110,17 +113,17 @@ struct PlayerView: View {
                             .font(.subheadline).foregroundStyle(.white.opacity(0.8)).contentShape(.rect)
                         }
                         .accessibilityLabel("Accent: \(accent.name). Show details")
-                    } else if !clip.speaker.isEmpty {
-                        Text(clip.speaker).font(.subheadline).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+                    } else {
+                        // No accent, so no accent sheet: this opens the settings directly.
+                        Button { showSettings = true } label: {
+                            Label(clip.speaker.isEmpty ? "Settings" : clip.speaker, systemImage: "gearshape").lineLimit(1)
+                                .font(.subheadline).foregroundStyle(.white.opacity(0.8)).contentShape(.rect)
+                        }
+                        .accessibilityLabel("Settings")
                     }
                 }
                 Spacer(minLength: 8)
-                Button { showSettings = true } label: { Image(systemName: "slider.horizontal.3").font(.body.bold()).frame(width: 44, height: 44) }
-                    .glassEffect(.regular.interactive(), in: .circle)
-                    .accessibilityLabel("Settings")
-                Button { dismiss() } label: { Image(systemName: "chevron.down").font(.body.bold()).frame(width: 44, height: 44) }
-                    .glassEffect(.regular.interactive(), in: .circle)
-                .accessibilityLabel("Close player")
+                SpeedControl()
             }
         }
         .padding(.horizontal, 24)
@@ -128,7 +131,8 @@ struct PlayerView: View {
         .padding(.bottom, 6)
         .foregroundStyle(.white)
         .contentShape(.rect)
-        .gesture(DragGesture(minimumDistance: 12, coordinateSpace: .global)
+        // High priority: a swipe that starts on a header button must close the player, not press the button.
+        .highPriorityGesture(DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { drag = max(0, $0.translation.height) }
             .onEnded { value in
                 if value.translation.height > 120 || value.predictedEndTranslation.height > 320 { dismiss() }
@@ -147,7 +151,7 @@ struct PlayerControls: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Scrubber().padding(.bottom, 12).overlay(alignment: .bottom) { SpeedControl() }
+            Scrubber()
             HStack(spacing: 0) {
                 skipButton(-10)
                 skipButton(-5)
@@ -295,24 +299,46 @@ struct PressStyle: ButtonStyle {
 
 struct SpeedControl: View {
     @Environment(Player.self) private var player
+    @State private var choosing = false
 
     var body: some View {
         HStack(spacing: 0) {
-            Button { player.setSpeed(player.speed - 0.05) } label: { Image(systemName: "minus").frame(width: 44, height: 40) }
+            Button { player.setSpeed(player.speed - 0.05) } label: { Image(systemName: "minus").frame(width: 40, height: 44).contentShape(.rect) }
                 .accessibilityLabel("Slower")
-            Menu {
-                Picker("Speed", selection: Binding(get: { player.speed }, set: { player.setSpeed($0) })) {
-                    ForEach(Player.speeds, id: \.self) { Text(Self.label($0)).tag($0) }
-                }
-            } label: {
-                Text(Self.label(player.speed)).font(.body.weight(.semibold).monospacedDigit()).frame(width: 62, height: 40)
+            // A button with a popover, not a Menu: a Menu keeps the touch, and then a swipe down cannot close the player.
+            Button { choosing = true } label: {
+                Text(Self.label(player.speed)).font(.body.weight(.semibold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6).frame(width: 50, height: 44).contentShape(.rect)
             }
+            .popover(isPresented: $choosing) { list.presentationCompactAdaptation(.popover) }
             .accessibilityLabel("Speed \(Self.label(player.speed))")
-            Button { player.setSpeed(player.speed + 0.05) } label: { Image(systemName: "plus").frame(width: 44, height: 40) }
+            Button { player.setSpeed(player.speed + 0.05) } label: { Image(systemName: "plus").frame(width: 40, height: 44).contentShape(.rect) }
                 .accessibilityLabel("Faster")
         }
         .font(.body.weight(.semibold))
         .glassEffect(.regular, in: .capsule)
+    }
+
+    private var list: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                ForEach(Player.speeds, id: \.self) { speed in
+                    Button { player.setSpeed(speed); choosing = false } label: {
+                        HStack {
+                            Text(Self.label(speed)).monospacedDigit()
+                            Spacer()
+                            if speed == player.speed { Image(systemName: "checkmark").accessibilityHidden(true) }
+                        }
+                        .padding(.horizontal, 20).frame(height: 44).contentShape(.rect)
+                    }
+                    .accessibilityAddTraits(speed == player.speed ? .isSelected : [])
+                }
+            }
+            .padding(.vertical, 8)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .buttonStyle(.plain)
+        .foregroundStyle(.primary)
+        .frame(width: 170, height: 500)
     }
 
     static func label(_ speed: Double) -> String { "\(speed.formatted(.number.precision(.fractionLength(0...2))))×" }
