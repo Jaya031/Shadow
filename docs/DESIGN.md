@@ -27,7 +27,7 @@ The owner asked for the app to be built directly, so the choices marked "Claude'
 
 "Reverse engineer Apple Music" is read as: reproduce the visible behaviour with original code. No Apple code or assets are copied.
 
-## Player header (changed by the owner on 22 December 2026, after version 1.0)
+## Player header (changed by the owner on 22 December 2026, version 1.1)
 
 - The speed control (minus, value, plus) is at the top right. It was below the position bar.
 - The down arrow is removed. A swipe down from the header closes the player. The small bar at the top is also a button, for VoiceOver and for people who cannot swipe.

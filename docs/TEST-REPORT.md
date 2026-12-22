@@ -53,7 +53,7 @@ The test playlist was deleted and the settings were put back.
 - Clip tool: `cd tools && python3 test_shadowclip.py`
 - Do not use the visible simulator during the app tests.
 
-## After version 1.0: new player header
+## Version 1.1: new player header
 
 - The results above are for version 1.0. The complete test set was not finished for the new header, because the owner stopped it.
 - First run of the 14 screen tests: 13 passed. The new swipe test found two faults: a swipe on the accent button could open its panel, and a swipe on the speed value did nothing. Both are corrected.

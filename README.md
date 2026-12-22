@@ -1,6 +1,6 @@
 # Shadow
 
-**Version 1.0** (22 December 2026). Needs iOS 26 or later.
+**Version 1.1** (22 December 2026). Needs iOS 26 or later.
 
 An iPhone app for shadowing native accents. Built by Claude Code on 22 December 2026. Design and reasons: `docs/DESIGN.md`.
 
