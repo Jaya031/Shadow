@@ -42,9 +42,11 @@ import XCTest
 
     func openPlayer() {
         see(button("More for My first week in London"))
-        // The mini player can cover the middle of the row, so this taps near the top of the row.
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'My first week in London'")).firstMatch
-            .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        // The mini player can cover the row, and large text can put the row below the screen: scroll the row clear first.
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'My first week in London'")).firstMatch
+        let bar = app.buttons.matching(NSPredicate(format: "label == 'Not playing' OR label BEGINSWITH 'Open player'")).firstMatch
+        for _ in 0..<6 where row.frame.midY > see(bar).frame.minY - 20 { app.swipeUp(velocity: .slow) }
+        row.tap()
         see(button("Close player"))
     }
 
