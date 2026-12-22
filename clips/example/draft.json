@@ -1,0 +1,752 @@
+{
+ "id": "F313EB0B-BA28-46A0-9E63-26E4DB525522",
+ "title": "My first week in London",
+ "speaker": "Example voice (computer)",
+ "accent": "british",
+ "source": "Written by Claude, spoken by the macOS voice Daniel",
+ "duration": 18.649002,
+ "lines": [
+  {
+   "text": "Right, let me tell you about",
+   "sounds": "**rite**, leh·mee **tel**·yoo uh·**bowt**"
+  },
+  {
+   "text": "my first week in London.",
+   "sounds": "my **fuhst** week·in **luhn**·duhn"
+  },
+  {
+   "text": "I was absolutely knackered.",
+   "sounds": "eye wuhz **ab**·suh·loot·lee **na**·kuhd"
+  },
+  {
+   "text": "The flat was tiny,",
+   "sounds": "thuh **flat** wuhz **tie**·nee"
+  },
+  {
+   "text": "the rain never stopped,",
+   "sounds": "thuh **rayn** **neh**·vuh **stopt**"
+  },
+  {
+   "text": "and I couldn't work out the bus routes.",
+   "sounds": "uhn·die **ku**·duhnt wuh·**kowt** thuh **buhs** roots"
+  },
+  {
+   "text": "Then my neighbour popped round",
+   "sounds": "then my **nay**·buh popt **rownd**"
+  },
+  {
+   "text": "with a cup of tea.",
+   "sounds": "wi·thuh **kuh**·puh **tee**"
+  },
+  {
+   "text": "She said, “Don't worry,",
+   "sounds": "shee **sed**, dohn **wuh**·ree"
+  },
+  {
+   "text": "you'll get the hang of it.”",
+   "sounds": "yuhl **get** thuh **hang**·uh·vit"
+  },
+  {
+   "text": "And do you know what?",
+   "sounds": "uhn joo **noh** wot"
+  },
+  {
+   "text": "She was spot on.",
+   "sounds": "shee wuhz **spo**·**ton**"
+  }
+ ],
+ "glossary": {
+  "right": {
+   "pos": "interjection",
+   "meaning": "Said to get attention before you start to speak.",
+   "synonyms": [
+    "OK",
+    "so",
+    "well"
+   ],
+   "sounds": "rite"
+  },
+  "let": {
+   "pos": "verb",
+   "meaning": "“Let me” politely says what you are about to do.",
+   "synonyms": [
+    "allow"
+   ],
+   "sounds": "let"
+  },
+  "me": {
+   "pos": "pronoun",
+   "meaning": "The person who speaks.",
+   "synonyms": [],
+   "sounds": "mee"
+  },
+  "tell": {
+   "pos": "verb",
+   "meaning": "To give someone information in words.",
+   "synonyms": [
+    "inform",
+    "explain to"
+   ],
+   "sounds": "tel"
+  },
+  "you": {
+   "pos": "pronoun",
+   "meaning": "The person who listens.",
+   "synonyms": [],
+   "sounds": "yoo"
+  },
+  "about": {
+   "pos": "preposition",
+   "meaning": "On the subject of.",
+   "synonyms": [
+    "concerning",
+    "regarding"
+   ],
+   "sounds": "uh·**bowt**"
+  },
+  "my": {
+   "pos": "determiner",
+   "meaning": "Belonging to the person who speaks.",
+   "synonyms": [],
+   "sounds": "my"
+  },
+  "first": {
+   "pos": "adjective",
+   "meaning": "Before all the others.",
+   "synonyms": [
+    "earliest",
+    "opening"
+   ],
+   "sounds": "fuhst"
+  },
+  "week": {
+   "pos": "noun",
+   "meaning": "A period of seven days.",
+   "synonyms": [],
+   "sounds": "week"
+  },
+  "in": {
+   "pos": "preposition",
+   "meaning": "Inside a place or an area.",
+   "synonyms": [
+    "within"
+   ],
+   "sounds": "in"
+  },
+  "london": {
+   "pos": "proper noun",
+   "meaning": "The capital city of the UK.",
+   "synonyms": [],
+   "sounds": "**luhn**·duhn"
+  },
+  "i": {
+   "pos": "pronoun",
+   "meaning": "The person who speaks.",
+   "synonyms": [],
+   "sounds": "eye"
+  },
+  "was": {
+   "pos": "verb",
+   "meaning": "Past form of “be”.",
+   "synonyms": [],
+   "sounds": "woz"
+  },
+  "absolutely": {
+   "pos": "adverb",
+   "meaning": "Completely. Makes a strong adjective stronger.",
+   "synonyms": [
+    "completely",
+    "totally",
+    "utterly"
+   ],
+   "sounds": "**ab**·suh·loot·lee"
+  },
+  "knackered": {
+   "pos": "adjective, informal British",
+   "meaning": "Extremely tired. Friendly slang, not for formal situations.",
+   "synonyms": [
+    "exhausted",
+    "worn out",
+    "shattered"
+   ],
+   "sounds": "**na**·kuhd"
+  },
+  "the": {
+   "pos": "determiner",
+   "meaning": "Points to one particular thing.",
+   "synonyms": [],
+   "sounds": "thuh"
+  },
+  "flat": {
+   "pos": "noun, British",
+   "meaning": "A set of rooms to live in, inside a larger building.",
+   "synonyms": [
+    "apartment"
+   ],
+   "sounds": "flat"
+  },
+  "tiny": {
+   "pos": "adjective",
+   "meaning": "Very small.",
+   "synonyms": [
+    "minute",
+    "little",
+    "cramped"
+   ],
+   "sounds": "**tie**·nee"
+  },
+  "rain": {
+   "pos": "noun",
+   "meaning": "Water that falls from clouds.",
+   "synonyms": [
+    "drizzle",
+    "shower",
+    "downpour"
+   ],
+   "sounds": "rayn"
+  },
+  "never": {
+   "pos": "adverb",
+   "meaning": "At no time. Here: it rained all the time.",
+   "synonyms": [
+    "not once"
+   ],
+   "sounds": "**neh**·vuh"
+  },
+  "stopped": {
+   "pos": "verb",
+   "meaning": "Came to an end.",
+   "synonyms": [
+    "ended",
+    "ceased",
+    "let up"
+   ],
+   "sounds": "stopt"
+  },
+  "and": {
+   "pos": "conjunction",
+   "meaning": "Joins two ideas.",
+   "synonyms": [
+    "plus"
+   ],
+   "sounds": "and"
+  },
+  "couldn't": {
+   "pos": "verb",
+   "meaning": "Was not able to.",
+   "synonyms": [
+    "was unable to"
+   ],
+   "sounds": "**ku**·duhnt"
+  },
+  "work": {
+   "pos": "phrasal verb: work out",
+   "meaning": "“Work out” means to understand something after you think about it.",
+   "synonyms": [
+    "figure out",
+    "solve",
+    "understand"
+   ],
+   "sounds": "wuhk"
+  },
+  "out": {
+   "pos": "phrasal verb: work out",
+   "meaning": "Part of “work out”: to understand something after you think about it.",
+   "synonyms": [
+    "figure out",
+    "solve"
+   ],
+   "sounds": "owt"
+  },
+  "bus": {
+   "pos": "noun",
+   "meaning": "A large road vehicle that carries passengers.",
+   "synonyms": [
+    "coach"
+   ],
+   "sounds": "buhs"
+  },
+  "routes": {
+   "pos": "noun",
+   "meaning": "The fixed ways that buses travel. British people say it like “roots”.",
+   "synonyms": [
+    "lines",
+    "paths",
+    "ways"
+   ],
+   "sounds": "roots"
+  },
+  "then": {
+   "pos": "adverb",
+   "meaning": "After that.",
+   "synonyms": [
+    "next",
+    "afterwards"
+   ],
+   "sounds": "then"
+  },
+  "neighbour": {
+   "pos": "noun",
+   "meaning": "A person who lives near you.",
+   "synonyms": [
+    "person next door"
+   ],
+   "sounds": "**nay**·buh"
+  },
+  "popped": {
+   "pos": "phrasal verb: pop round",
+   "meaning": "“Pop round” means to visit someone's home for a short time. Informal British.",
+   "synonyms": [
+    "dropped by",
+    "came over",
+    "called in"
+   ],
+   "sounds": "popt"
+  },
+  "round": {
+   "pos": "phrasal verb: pop round",
+   "meaning": "Part of “pop round”: to someone's home.",
+   "synonyms": [
+    "over",
+    "by"
+   ],
+   "sounds": "rownd"
+  },
+  "with": {
+   "pos": "preposition",
+   "meaning": "Carrying or having.",
+   "synonyms": [],
+   "sounds": "with"
+  },
+  "a": {
+   "pos": "determiner",
+   "meaning": "One, not a particular one.",
+   "synonyms": [],
+   "sounds": "uh"
+  },
+  "cup": {
+   "pos": "noun",
+   "meaning": "A small container for hot drinks.",
+   "synonyms": [
+    "mug"
+   ],
+   "sounds": "kuhp"
+  },
+  "of": {
+   "pos": "preposition",
+   "meaning": "Shows what something contains.",
+   "synonyms": [],
+   "sounds": "ov"
+  },
+  "tea": {
+   "pos": "noun",
+   "meaning": "A hot drink made from dried leaves.",
+   "synonyms": [
+    "cuppa",
+    "brew"
+   ],
+   "sounds": "tee"
+  },
+  "she": {
+   "pos": "pronoun",
+   "meaning": "The woman already mentioned.",
+   "synonyms": [],
+   "sounds": "shee"
+  },
+  "said": {
+   "pos": "verb",
+   "meaning": "Spoke words.",
+   "synonyms": [
+    "told me",
+    "remarked"
+   ],
+   "sounds": "sed"
+  },
+  "don't": {
+   "pos": "verb",
+   "meaning": "Short for “do not”.",
+   "synonyms": [],
+   "sounds": "dohnt"
+  },
+  "worry": {
+   "pos": "verb",
+   "meaning": "To feel anxious about a problem.",
+   "synonyms": [
+    "fret",
+    "stress",
+    "panic"
+   ],
+   "sounds": "**wuh**·ree"
+  },
+  "you'll": {
+   "pos": "contraction",
+   "meaning": "Short for “you will”.",
+   "synonyms": [],
+   "sounds": "yool"
+  },
+  "get": {
+   "pos": "idiom: get the hang of",
+   "meaning": "“Get the hang of it” means to learn how to do something with practice.",
+   "synonyms": [
+    "master",
+    "pick up"
+   ],
+   "sounds": "get"
+  },
+  "hang": {
+   "pos": "idiom: get the hang of",
+   "meaning": "“Get the hang of it” means to learn how to do something with practice.",
+   "synonyms": [
+    "knack",
+    "feel"
+   ],
+   "sounds": "hang"
+  },
+  "it": {
+   "pos": "pronoun",
+   "meaning": "The thing already mentioned.",
+   "synonyms": [],
+   "sounds": "it"
+  },
+  "do": {
+   "pos": "verb",
+   "meaning": "Helps to make a question.",
+   "synonyms": [],
+   "sounds": "doo"
+  },
+  "know": {
+   "pos": "verb",
+   "meaning": "To have information in your mind. “Do you know what?” introduces something interesting.",
+   "synonyms": [
+    "realise"
+   ],
+   "sounds": "noh"
+  },
+  "what": {
+   "pos": "pronoun",
+   "meaning": "“Do you know what?” makes the listener ready for a surprise.",
+   "synonyms": [],
+   "sounds": "wot"
+  },
+  "spot": {
+   "pos": "idiom: spot on",
+   "meaning": "“Spot on” means exactly right. British.",
+   "synonyms": [
+    "exactly right",
+    "bang on",
+    "dead right"
+   ],
+   "sounds": "spot"
+  },
+  "on": {
+   "pos": "idiom: spot on",
+   "meaning": "Part of “spot on”: exactly right.",
+   "synonyms": [
+    "exactly right"
+   ],
+   "sounds": "on"
+  }
+ },
+ "heard": [
+  {
+   "t": "Right.",
+   "s": 0.0,
+   "e": 0.3
+  },
+  {
+   "t": "Let",
+   "s": 0.62,
+   "e": 0.84
+  },
+  {
+   "t": "me",
+   "s": 0.84,
+   "e": 1.04
+  },
+  {
+   "t": "tell",
+   "s": 1.04,
+   "e": 1.3
+  },
+  {
+   "t": "you",
+   "s": 1.3,
+   "e": 1.5
+  },
+  {
+   "t": "about",
+   "s": 1.5,
+   "e": 1.72
+  },
+  {
+   "t": "my",
+   "s": 1.72,
+   "e": 2.04
+  },
+  {
+   "t": "first",
+   "s": 2.04,
+   "e": 2.36
+  },
+  {
+   "t": "week",
+   "s": 2.36,
+   "e": 2.64
+  },
+  {
+   "t": "in",
+   "s": 2.64,
+   "e": 2.84
+  },
+  {
+   "t": "London.",
+   "s": 2.84,
+   "e": 3.14
+  },
+  {
+   "t": "I",
+   "s": 3.6,
+   "e": 3.74
+  },
+  {
+   "t": "was",
+   "s": 3.74,
+   "e": 3.92
+  },
+  {
+   "t": "absolutely",
+   "s": 3.92,
+   "e": 4.42
+  },
+  {
+   "t": "knackered.",
+   "s": 4.42,
+   "e": 5.1
+  },
+  {
+   "t": "The",
+   "s": 5.36,
+   "e": 5.44
+  },
+  {
+   "t": "flat",
+   "s": 5.44,
+   "e": 5.74
+  },
+  {
+   "t": "was",
+   "s": 5.74,
+   "e": 5.94
+  },
+  {
+   "t": "tiny,",
+   "s": 5.94,
+   "e": 6.28
+  },
+  {
+   "t": "the",
+   "s": 6.68,
+   "e": 6.8
+  },
+  {
+   "t": "rain",
+   "s": 6.8,
+   "e": 7.0
+  },
+  {
+   "t": "never",
+   "s": 7.0,
+   "e": 7.26
+  },
+  {
+   "t": "stopped,",
+   "s": 7.26,
+   "e": 7.74
+  },
+  {
+   "t": "and",
+   "s": 8.02,
+   "e": 8.14
+  },
+  {
+   "t": "I",
+   "s": 8.14,
+   "e": 8.32
+  },
+  {
+   "t": "couldn't",
+   "s": 8.32,
+   "e": 8.68
+  },
+  {
+   "t": "work",
+   "s": 8.68,
+   "e": 8.88
+  },
+  {
+   "t": "out",
+   "s": 8.88,
+   "e": 9.12
+  },
+  {
+   "t": "the",
+   "s": 9.12,
+   "e": 9.26
+  },
+  {
+   "t": "bus",
+   "s": 9.26,
+   "e": 9.48
+  },
+  {
+   "t": "routes.",
+   "s": 9.48,
+   "e": 9.92
+  },
+  {
+   "t": "Then",
+   "s": 10.28,
+   "e": 10.48
+  },
+  {
+   "t": "my",
+   "s": 10.48,
+   "e": 10.7
+  },
+  {
+   "t": "neighbour",
+   "s": 10.7,
+   "e": 10.96
+  },
+  {
+   "t": "popped",
+   "s": 10.96,
+   "e": 11.26
+  },
+  {
+   "t": "round",
+   "s": 11.26,
+   "e": 11.62
+  },
+  {
+   "t": "with",
+   "s": 11.62,
+   "e": 11.84
+  },
+  {
+   "t": "a",
+   "s": 11.84,
+   "e": 11.98
+  },
+  {
+   "t": "cup",
+   "s": 11.98,
+   "e": 12.16
+  },
+  {
+   "t": "of",
+   "s": 12.16,
+   "e": 12.34
+  },
+  {
+   "t": "tea.",
+   "s": 12.34,
+   "e": 12.64
+  },
+  {
+   "t": "She",
+   "s": 13.0,
+   "e": 13.16
+  },
+  {
+   "t": "said,",
+   "s": 13.16,
+   "e": 13.52
+  },
+  {
+   "t": "Don't",
+   "s": 13.74,
+   "e": 14.04
+  },
+  {
+   "t": "worry,",
+   "s": 14.04,
+   "e": 14.32
+  },
+  {
+   "t": "you'll",
+   "s": 14.68,
+   "e": 14.9
+  },
+  {
+   "t": "get",
+   "s": 14.9,
+   "e": 15.08
+  },
+  {
+   "t": "the",
+   "s": 15.08,
+   "e": 15.26
+  },
+  {
+   "t": "hang",
+   "s": 15.26,
+   "e": 15.46
+  },
+  {
+   "t": "of",
+   "s": 15.46,
+   "e": 15.6
+  },
+  {
+   "t": "it.",
+   "s": 15.6,
+   "e": 15.82
+  },
+  {
+   "t": "And",
+   "s": 16.04,
+   "e": 16.24
+  },
+  {
+   "t": "do",
+   "s": 16.24,
+   "e": 16.4
+  },
+  {
+   "t": "you",
+   "s": 16.4,
+   "e": 16.56
+  },
+  {
+   "t": "know",
+   "s": 16.56,
+   "e": 16.74
+  },
+  {
+   "t": "what,",
+   "s": 16.74,
+   "e": 17.04
+  },
+  {
+   "t": "she",
+   "s": 17.4,
+   "e": 17.56
+  },
+  {
+   "t": "was",
+   "s": 17.56,
+   "e": 17.76
+  },
+  {
+   "t": "spot",
+   "s": 17.76,
+   "e": 18.02
+  },
+  {
+   "t": "on.",
+   "s": 18.02,
+   "e": 18.3
+  }
+ ]
+}

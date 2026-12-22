@@ -1,0 +1,10 @@
+build/
+build-device/
+xcuserdata/
+.DS_Store
+__pycache__/
+*.aiff
+# Practice clips can hold other people's audio. Only the example is published.
+clips/*
+!clips/example/
+/*.shadowclip

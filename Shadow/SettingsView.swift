@@ -1,0 +1,93 @@
+import SwiftUI
+
+struct SettingsView: View {
+    @Environment(Player.self) private var player
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("lyricSize") private var lyricSize = 32.0
+    @AppStorage("lyricFont") private var lyricFont = LyricFont.standard
+    @AppStorage("lyricBlur") private var lyricBlur = true
+    @AppStorage("wordFill") private var wordFill = true
+    @AppStorage("movingBackground") private var movingBackground = true
+    @AppStorage("pauseOnLookup") private var pauseOnLookup = true
+    @AppStorage("keepAwake") private var keepAwake = true
+    @AppStorage("showSounds") private var showSounds = false
+    @State private var confirmReset = false
+
+    var body: some View {
+        @Bindable var player = player
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Your turn", selection: $player.yourTurn) {
+                        Text("Off").tag(0.0)
+                        Text("Same time as the speaker").tag(1.0)
+                        Text("1.5 times as long").tag(1.5)
+                        Text("Twice as long").tag(2.0)
+                    }
+                    Stepper(value: $player.lineRepeats, in: 1...5) {
+                        LabeledContent("Hear each line", value: player.lineRepeats == 1 ? "Once" : "\(player.lineRepeats) times")
+                    }
+                    Picker("When a clip ends", selection: $player.endAction) { ForEach(EndAction.allCases) { Text($0.label).tag($0) } }
+                } header: { Text("Practice") } footer: {
+                    Text("“Your turn” plays each line again without sound, so you can say it while the words move. A playlist always continues to its next clip.")
+                }
+
+                Section {
+                    LabeledContent("Skip length") {
+                        Picker("Skip length", selection: $player.remoteSkip) { Text("5 s").tag(5.0); Text("10 s").tag(10.0) }
+                            .pickerStyle(.segmented).labelsHidden().frame(width: 140)
+                    }
+                    Picker("Double press", selection: $player.doublePress) { ForEach(PressAction.allCases) { Text($0.label).tag($0) } }
+                    Picker("Triple press", selection: $player.triplePress) { ForEach(PressAction.allCases) { Text($0.label).tag($0) } }
+                    LabeledContent("Last command", value: player.lastRemoteCommand)
+                } header: { Text("AirPods") } footer: {
+                    Text("A single press plays or pauses. Press your AirPods, then read “Last command” to see what the iPhone sent.")
+                }
+
+                Section {
+                    Toggle("Skip buttons", isOn: $player.skipButtonsOnLockScreen)
+                } header: { Text("Lock Screen") } footer: {
+                    Text("Shows \(Int(player.remoteSkip))-second buttons in place of the arrows. If an AirPods press then stops working, turn this off.")
+                }
+
+                Section("Lyrics") {
+                    LabeledContent("Text size") {
+                        Slider(value: $lyricSize, in: 22...44, step: 2) { Text("Text size") }.frame(width: 190)
+                    }
+                    Picker("Font", selection: $lyricFont) { ForEach(LyricFont.allCases) { Text($0.label).tag($0) } }
+                    Text("The rain never stopped").font(.system(size: lyricSize, weight: .bold, design: lyricFont.design))
+                        .lineLimit(1).minimumScaleFactor(0.5).accessibilityHidden(true)
+                    Toggle("Show “sounds like” under each line", isOn: $showSounds)
+                    Toggle("Fill words with the voice", isOn: $wordFill)
+                    Toggle("Blur other lines", isOn: $lyricBlur)
+                    Toggle("Moving background", isOn: $movingBackground)
+                }
+
+                Section("General") {
+                    Toggle("Pause when I look up a word", isOn: $pauseOnLookup)
+                    Toggle("Keep the screen on while playing", isOn: $keepAwake)
+                }
+
+                Section("Speed with Siri") {
+                    Text("“Slower in Shadow”\n“Faster in Shadow”\n“Normal speed in Shadow”\n“Repeat line in Shadow”")
+                }
+
+                Section {
+                    Button("Reset all settings", role: .destructive) { confirmReset = true }
+                        .confirmationDialog("Reset all settings?", isPresented: $confirmReset, titleVisibility: .visible) {
+                            Button("Reset", role: .destructive, action: reset)
+                        } message: { Text("Your clips stay in the app.") }
+                }
+            }
+            .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .tint(.cyan)
+    }
+
+    private func reset() {
+        player.resetSettings()
+        lyricSize = 32; lyricFont = .standard; lyricBlur = true; wordFill = true; showSounds = false
+        movingBackground = true; pauseOnLookup = true; keepAwake = true
+    }
+}
