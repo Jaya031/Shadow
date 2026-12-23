@@ -16,9 +16,9 @@
 I built Shadow because I wanted one player that made this easy: lyrics that follow the voice, quick jumps back when I miss something, and a way to repeat one difficult phrase until I can say it.
 
 <p align="center">
-  <img src="docs/images/player.jpg" width="240" alt="The player: the line 'I was absolutely knackered' fills word by word, with its pronunciation written below it">
-  <img src="docs/images/word.jpg" width="240" alt="The word panel for 'knackered': how it sounds, its meaning, three synonyms and a Google search link">
-  <img src="docs/images/chunk.jpg" width="240" alt="Chunk practice: one selected word repeats, with Rewind, a repeat count and a bookmark button">
+  <img src="docs/images/player.jpg" width="31%" alt="The player: the line 'I was absolutely knackered' fills word by word, with its pronunciation written below it">
+  <img src="docs/images/word.jpg" width="31%" alt="The word panel for 'knackered': how it sounds, its meaning, three synonyms and a Google search link">
+  <img src="docs/images/chunk.jpg" width="31%" alt="Chunk practice: one selected word repeats, with Rewind, a repeat count and a bookmark button">
 </p>
 
 ## What it does
