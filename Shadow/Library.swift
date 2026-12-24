@@ -210,10 +210,10 @@ final class Library {
         }
     }
 
-    /// Adds the built-in example once. If the owner deletes it, it does not come back.
+    /// Adds the built-in examples to a new installation. If you delete them, they do not come back.
     func addExampleOnce() async {
-        guard !UserDefaults.standard.bool(forKey: "exampleAdded"),
-              let url = Bundle.main.url(forResource: "Example", withExtension: "shadowclip") else { return }
-        if await !importFiles([url]).isEmpty { UserDefaults.standard.set(true, forKey: "exampleAdded") }
+        guard !UserDefaults.standard.bool(forKey: "exampleAdded") else { return }
+        let urls = ["ExampleScene", "Example"].compactMap { Bundle.main.url(forResource: $0, withExtension: "shadowclip") }
+        if await !importFiles(urls).isEmpty { UserDefaults.standard.set(true, forKey: "exampleAdded") }
     }
 }

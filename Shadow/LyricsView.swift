@@ -4,11 +4,13 @@ import SwiftUI
 struct FlowLayout: Layout {
     var spacing: CGFloat
     var rowSpacing: CGFloat
+    /// Takes only the width of the text, for a chat bubble.
+    var hugs = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? .infinity
         let placed = arrange(subviews, width: width)
-        return CGSize(width: width.isFinite ? width : placed.size.width, height: placed.size.height)
+        return CGSize(width: width.isFinite && !hugs ? width : placed.size.width, height: placed.size.height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
@@ -22,7 +24,7 @@ struct FlowLayout: Layout {
         var x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0, widest: CGFloat = 0
         for view in subviews {
             let s = view.sizeThatFits(.unspecified)
-            if x > 0, x + s.width > width { x = 0; y += row + rowSpacing; row = 0 }
+            if x > 0, x + s.width > width + 0.5 { x = 0; y += row + rowSpacing; row = 0 }   // iOS can round the width down a little
             points.append(CGPoint(x: x, y: y))
             x += s.width + spacing
             row = max(row, s.height)
@@ -186,6 +188,8 @@ struct WordView: View {
     let font: Font
     let marked: Bool
     let faded: Bool
+    /// Brightness before the word is spoken.
+    var rest = 0.42
     let onTap: () -> Void
     let onHold: (Word) -> Void
     @State private var pressed = false
@@ -193,7 +197,7 @@ struct WordView: View {
     var body: some View {
         let text = Text(word.t).font(font).fixedSize()
         text
-            .foregroundStyle(.white.opacity(0.42))
+            .foregroundStyle(.white.opacity(rest))
             .overlay {
                 if fill > 0 {
                     text.foregroundStyle(.white).mask {

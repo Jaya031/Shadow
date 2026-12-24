@@ -33,6 +33,44 @@ enum EndAction: String, CaseIterable, Identifiable {
     }
 }
 
+/// How the learner's own lines are played in a role-play.
+enum PlayStyle: String, CaseIterable, Identifiable {
+    case listenFirst, together, alone
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .listenFirst: "Listen first"
+        case .together: "Together"
+        case .alone: "On my own"
+        }
+    }
+    var detail: String {
+        switch self {
+        case .listenFirst: "The actor says your line, then you say it."
+        case .together: "You speak at the same time as the actor, who is quiet."
+        case .alone: "The actor is silent on your lines. Only you speak."
+        }
+    }
+    var icon: String {
+        switch self {
+        case .listenFirst: "ear"
+        case .together: "person.2.wave.2"
+        case .alone: "mouth"
+        }
+    }
+}
+
+/// A scene where the learner says one person's lines.
+struct RolePlay: Equatable {
+    enum Phase { case ready, theirs, listen, mine, waiting, finished }
+    var mine: String
+    var turns: [Turn]
+    var turn = 0
+    var phase = Phase.theirs
+    var rounds = 0
+    func isMine(_ i: Int) -> Bool { turns[i].who == mine }
+}
+
 @MainActor @Observable
 final class Player {
     static let shared = Player()
@@ -62,8 +100,20 @@ final class Player {
     private(set) var chunk: Chunk?
     private(set) var chunkPlays = 0
 
+    private(set) var rolePlay: RolePlay?
+    var playStyle: PlayStyle {
+        didSet {
+            store.set(playStyle.rawValue, forKey: "playStyle")
+            if let r = rolePlay, playStyle != oldValue, r.phase == .mine || r.phase == .listen { begin(r.turn, at: clip?.turnStart(r.turns[r.turn])) }
+        }
+    }
+    /// The scene stops after each of the learner's lines and waits for a tap or an AirPods press.
+    var waitForMe: Bool { didSet { store.set(waitForMe, forKey: "waitForMe") } }
+    /// Time for the learner's own silent lines. 1.25 gives a quarter more time than the actor took.
+    var myPace: Double { didSet { store.set(myPace, forKey: "myPace"); applyRate() } }
+
     /// Volume of the speaker, from 0 to 1, as in Apple Music Sing. Lower it to hear your own voice.
-    var voiceLevel: Double { didSet { store.set(voiceLevel, forKey: "voiceLevel"); av.volume = Float(voiceLevel) } }
+    var voiceLevel: Double { didSet { store.set(voiceLevel, forKey: "voiceLevel"); applyVoice() } }
 
     /// Length of an AirPods or lock screen skip: 5 or 10 seconds.
     var remoteSkip: Double { didSet { store.set(remoteSkip, forKey: "remoteSkip"); applyLockScreenStyle() } }
@@ -89,6 +139,9 @@ final class Player {
         doublePress = PressAction(rawValue: store.string(forKey: "doublePress") ?? "") ?? .forward
         triplePress = PressAction(rawValue: store.string(forKey: "triplePress") ?? "") ?? .back
         voiceLevel = store.object(forKey: "voiceLevel") as? Double ?? 1
+        playStyle = PlayStyle(rawValue: store.string(forKey: "playStyle") ?? "") ?? .alone
+        waitForMe = store.bool(forKey: "waitForMe")
+        myPace = store.object(forKey: "myPace") as? Double ?? 1.25
         yourTurn = store.double(forKey: "yourTurn")
         lineRepeats = max(1, store.integer(forKey: "lineRepeats"))
         endAction = EndAction(rawValue: store.string(forKey: "endAction") ?? "") ?? .stop
@@ -115,6 +168,7 @@ final class Player {
     // MARK: Loading
 
     func load(_ clip: Clip, from library: Library, autoplay: Bool = true, fromStart: Bool = false, queue: [String] = []) {
+        endRolePlay()
         self.queue = queue
         self.library = library
         if self.clip?.id == clip.id, self.clip == clip {
@@ -135,6 +189,9 @@ final class Player {
         let asset = AVURLAsset(url: library.audioURL(clip), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
         let item = AVPlayerItem(asset: asset)
         item.audioTimePitchAlgorithm = .timeDomain   // keeps the voice pitch the same at every speed
+        #if DEBUG
+        if Self.isTest { Self.silence(item) }
+        #endif
         av.replaceCurrentItem(with: item)
         store.set(clip.id, forKey: "lastClip")
         let position = store.double(forKey: "position.\(clip.id)")
@@ -143,12 +200,31 @@ final class Player {
         if autoplay { play() }
     }
 
+    #if DEBUG
+    /// Automatic tests play at normal speed, so they are muted. Somebody may be working on the same Mac.
+    private static let isTest = ["SHADOW_TEST_FOLDER", "XCTestConfigurationFilePath"].contains { ProcessInfo.processInfo.environment[$0] != nil }
+
+    private static func silence(_ item: AVPlayerItem) {
+        Task {
+            guard let tracks = try? await item.asset.loadTracks(withMediaType: .audio) else { return }
+            let mix = AVMutableAudioMix()
+            mix.inputParameters = tracks.map { track in
+                let p = AVMutableAudioMixInputParameters(track: track)
+                p.setVolume(0, at: .zero)
+                return p
+            }
+            item.audioMix = mix
+        }
+    }
+    #endif
+
     func restoreLast(from library: Library) {
         guard clip == nil, let id = store.string(forKey: "lastClip"), let last = library.clips.first(where: { $0.id == id }) else { return }
         load(last, from: library, autoplay: false)
     }
 
     func unload() {
+        endRolePlay()
         av.pause()
         av.replaceCurrentItem(with: nil)
         isPlaying = false
@@ -173,7 +249,11 @@ final class Player {
         } catch {
             return   // for example, during a phone call
         }
-        if time >= duration - 0.1 { seek(to: 0) }
+        if let r = rolePlay {
+            if r.phase == .finished { return startScene() }
+            if r.phase == .ready { begin(0, at: nil) } else if r.phase == .waiting { nextTurn() }
+            if rolePlay?.phase == .finished { return }   // the last line was the learner's
+        } else if time >= duration - 0.1 { seek(to: 0) }
         av.defaultRate = currentRate
         av.play()
         isPlaying = true
@@ -199,6 +279,7 @@ final class Player {
 
     func skip(_ seconds: Double) {
         guard let clip else { return }
+        if rolePlay != nil { return seconds > 0 ? skipTurn() : rewindTurn() }
         seek(to: time + seconds)
         // A repeated line must follow the jump. If it did not, the loop would pull the listener back.
         if repeatedLine != nil { repeatedLine = clip.lineIndex(at: time) ?? 0 }
@@ -207,6 +288,10 @@ final class Player {
     /// A jump made by the listener. Practice starts again from the line at the new position.
     func seek(to target: Double) {
         guard let clip else { return }
+        if let r = rolePlay {
+            begin(r.turns.lastIndex { clip.turnStart($0) <= target } ?? 0, at: target)
+            return
+        }
         restartPractice()
         var t = Self.clamp(target, duration: duration)
         if let range = chunk?.playRange(duration: duration) { t = min(max(range.lowerBound, t), range.upperBound - 0.05) }
@@ -248,7 +333,7 @@ final class Player {
     }
 
     func toggleRepeat() {
-        guard let clip, !clip.lines.isEmpty else { return }
+        guard let clip, !clip.lines.isEmpty, rolePlay == nil else { return }
         // A chunk starts a moment before its first word, so its own start gives the correct line.
         let position = chunk?.start ?? time
         chunk = nil
@@ -268,6 +353,7 @@ final class Player {
     /// Back to the start of the chunk, or of the current line if there is no chunk.
     func rewind() {
         guard let clip else { return }
+        if rolePlay != nil { return rewindTurn() }
         if let chunk { seek(to: chunk.playRange(duration: duration).lowerBound) }
         else if let i = activeLine { seek(to: clip.lines[i].start) }
         else { seek(to: 0) }
@@ -293,6 +379,7 @@ final class Player {
 
     func resetSettings() {
         voiceLevel = 1
+        playStyle = .alone; waitForMe = false; myPace = 1.25
         yourTurn = 0; lineRepeats = 1; endAction = .stop
         doublePress = .forward; triplePress = .back; remoteSkip = 5; skipButtonsOnLockScreen = false
         setSpeed(1)
@@ -301,7 +388,7 @@ final class Player {
     // MARK: Practice (repeat a line, "your turn")
 
     private var isPractising: Bool { repeatedLine != nil || yourTurn > 0 || lineRepeats > 1 }
-    private var currentRate: Float { Float(isYourTurn ? speed / max(1, yourTurn) : speed) }
+    private var currentRate: Float { Float(isYourTurn ? speed / max(1, yourTurn) : isSilentPart ? speed / max(1, myPace) : speed) }
 
     private func applyRate() {
         av.defaultRate = currentRate
@@ -316,10 +403,127 @@ final class Player {
 
     /// The silent pass keeps the audio session running, so this also works with the screen locked.
     private func setYourTurn(_ on: Bool) {
-        av.isMuted = on
-        guard on != isYourTurn else { return }
         isYourTurn = on
+        applyVoice()
+    }
+
+    /// Volume and rate are decided in one place, so that the modes cannot disagree.
+    private func applyVoice() {
+        av.isMuted = isYourTurn || isSilentPart
+        av.volume = Float(voiceLevel * (rolePlay?.phase == .mine && playStyle == .together ? 0.35 : 1))
         applyRate()
+    }
+
+    /// What the learner hears now. Used by the tests.
+    var isSilent: Bool { av.isMuted }
+    var volume: Double { Double(av.volume) }
+    var rate: Double { Double(currentRate) }
+
+    // MARK: Role-play
+
+    private var isSilentPart: Bool { rolePlay?.phase == .mine && playStyle != .together }
+
+    func startRolePlay(as role: String) {
+        guard let clip, clip.canRolePlay, clip.cast.contains(where: { $0.id == role }) else { return }
+        chunk = nil
+        repeatedLine = nil
+        restartPractice()
+        store.set(role, forKey: "role.\(clip.id)")
+        rolePlay = RolePlay(mine: role, turns: clip.turns, rounds: rolePlay?.mine == role ? rolePlay!.rounds : 0)
+        startScene()
+    }
+
+    static let readyTime = 2.5
+
+    /// From the first turn. If the learner speaks first and alone, there is a moment to get ready.
+    func startScene() {
+        guard let clip, let r = rolePlay else { return }
+        guard r.isMine(0), playStyle != .listenFirst else { return go(toTurn: 0) }
+        av.pause()
+        isPlaying = false
+        begin(0, at: clip.turnStart(r.turns[0]), phase: .ready)
+        readyTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.readyTime))
+            if !Task.isCancelled, self?.rolePlay?.phase == .ready { self?.play() }
+        }
+    }
+    @ObservationIgnored private var readyTask: Task<Void, Never>?
+
+    /// The part chosen last time.
+    func lastRole(in clip: Clip) -> Role? { clip.role(store.string(forKey: "role.\(clip.id)")) ?? clip.cast.first }
+
+    func endRolePlay() {
+        guard rolePlay != nil else { return }
+        readyTask?.cancel()
+        pause()
+        rolePlay = nil
+        applyVoice()
+    }
+
+    func go(toTurn i: Int) {
+        guard let clip, let r = rolePlay, r.turns.indices.contains(i) else { return }
+        begin(i, at: clip.turnStart(r.turns[i]))
+        play()
+    }
+
+    /// Plays the actor's version of a turn. If it is the learner's turn, they say it afterwards.
+    func hear(turn i: Int) {
+        guard let clip, let r = rolePlay, r.turns.indices.contains(i) else { return }
+        begin(i, at: clip.turnStart(r.turns[i]), phase: r.isMine(i) ? .listen : .theirs)
+        play()
+    }
+
+    func skipTurn() {
+        guard let r = rolePlay, r.phase != .finished else { return }
+        if r.turn + 1 < r.turns.count { go(toTurn: r.turn + 1) } else { finishScene() }
+    }
+
+    /// Back to the start of this turn, or to the turn before if this one has only just started.
+    func rewindTurn() {
+        guard let clip, let r = rolePlay else { return }
+        let fresh = r.phase != .waiting && r.phase != .finished && time - clip.turnStart(r.turns[r.turn]) < 1
+        go(toTurn: max(0, r.turn - (fresh ? 1 : 0)))
+    }
+
+    /// Makes a turn the current one. Without a position the audio continues, so a quick answer has no break.
+    private func begin(_ i: Int, at position: Double?, phase: RolePlay.Phase? = nil) {
+        guard var r = rolePlay else { return }
+        readyTask?.cancel()
+        r.turn = i
+        r.phase = phase ?? (!r.isMine(i) ? .theirs : playStyle == .listenFirst ? .listen : .mine)
+        rolePlay = r
+        applyVoice()
+        if let position { jump(to: position) } else { refreshActiveLine() }
+    }
+
+    private func finishTurn() {
+        guard let clip, let r = rolePlay else { return }
+        switch r.phase {
+        case .listen: begin(r.turn, at: clip.turnStart(r.turns[r.turn]), phase: .mine)
+        case .mine where waitForMe:
+            av.pause()
+            isPlaying = false
+            rolePlay?.phase = .waiting
+            updateNowPlaying()
+        case .mine, .theirs: nextTurn()
+        case .ready, .waiting, .finished: break
+        }
+    }
+
+    private func nextTurn() {
+        guard let clip, let r = rolePlay else { return }
+        guard r.turn + 1 < r.turns.count else { return finishScene() }
+        let start = clip.turnStart(r.turns[r.turn + 1])
+        begin(r.turn + 1, at: start - time > 0.6 ? start : nil)   // a long pause in the recording is skipped
+    }
+
+    private func finishScene() {
+        av.pause()
+        isPlaying = false
+        rolePlay?.phase = .finished
+        rolePlay?.rounds += 1
+        applyVoice()
+        updateNowPlaying()
     }
 
     /// Called when a practised line ends. Returns true if playback jumped back to its start.
@@ -341,6 +545,13 @@ final class Player {
     }
 
     func perform(_ action: PressAction) {
+        if rolePlay != nil {   // in a scene, one step is one person's turn
+            switch action {
+            case .forward, .nextLine: return skipTurn()
+            case .back, .previousLine, .restart, .repeatLine: return rewindTurn()
+            case .slower, .faster: break
+            }
+        }
         switch action {
         case .forward: skip(remoteSkip)
         case .back: skip(-remoteSkip)
@@ -357,6 +568,10 @@ final class Player {
 
     private func tick() {
         guard let clip, pendingSeek == nil else { return }
+        if let r = rolePlay {
+            if isPlaying, time >= clip.loopEnd(of: r.turns[r.turn].lines.upperBound) - 0.02 { finishTurn() } else { refreshActiveLine() }
+            return
+        }
         if let range = chunk?.playRange(duration: duration) {
             if isPlaying, time >= range.upperBound - 0.02 {
                 finishChunkPass(range)
@@ -372,22 +587,31 @@ final class Player {
 
     private func refreshActiveLine() {
         var index = clip?.lineIndex(at: time + 0.05)
+        if let r = rolePlay {
+            let lines = r.turns[r.turn].lines
+            index = min(max(index ?? 0, lines.lowerBound), lines.upperBound)
+        }
         // While a line is practised, do not show the next line a moment too early.
         if let chunk, let first = clip?.lineIndex(at: chunk.start), let last = clip?.lineIndex(at: chunk.end - 0.01) {
             index = min(max(index ?? first, first), max(first, last))
         }
-        else if isPractising, let i = practiceLine, let shown = index { index = min(shown, i) }
+        else if rolePlay == nil, isPractising, let i = practiceLine, let shown = index { index = min(shown, i) }
         if index != activeLine { activeLine = index }
     }
 
     private func savePosition() {
-        guard let clip else { return }
+        guard let clip, rolePlay == nil else { return }   // a scene always starts at its first turn
         lastSaved = time
         store.set(lastSaved, forKey: "position.\(clip.id)")
     }
 
     private func reachedEnd() {
         guard let clip else { return }
+        if rolePlay != nil {
+            finishTurn()
+            if isPlaying { av.play() }
+            return
+        }
         if let range = chunk?.playRange(duration: duration) {
             finishChunkPass(range)
             av.play()

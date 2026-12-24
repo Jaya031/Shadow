@@ -18,6 +18,10 @@ struct Line: Codable, Hashable, Sendable {
     var words: [Word]
     /// How the line sounds in connected speech, Google style: "leh·mee **tel**·yoo". Bold marks stress.
     var sounds: String?
+    /// The ID of the role that says this line, the tone of voice, and what the speaker really means.
+    var who: String?
+    var tone: String?
+    var means: String?
     var text: String { words.map(\.t).joined(separator: " ") }
 }
 
@@ -26,6 +30,40 @@ struct Gloss: Codable, Hashable, Sendable {
     var meaning: String
     var synonyms: [String]
     var sounds: String?
+}
+
+/// A person in a scene, with notes for someone who plays this part.
+struct Role: Codable, Identifiable, Hashable, Sendable {
+    var id: String
+    var name: String
+    var about: String?
+    var feels: String?
+    var wants: String?
+    var speaks: String?
+}
+
+/// Where a scene comes from and what happens in it.
+struct SceneInfo: Codable, Hashable, Sendable {
+    var show: String?
+    var season: Int?
+    var episode: Int?
+    var title: String?
+    var place: String?
+    var before: String?
+    var situation: String?
+    var tone: String?
+
+    /// "Name of the show · Season 1, Episode 2"
+    var label: String {
+        let number = [season.map { "Season \($0)" }, episode.map { "Episode \($0)" }].compactMap(\.self).joined(separator: ", ")
+        return [show ?? "", number].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+}
+
+/// Lines that one person says before another person speaks.
+struct Turn: Hashable, Sendable {
+    var who: String?
+    var lines: ClosedRange<Int>
 }
 
 /// "**luhn**·duhn" with real bold.
@@ -67,6 +105,32 @@ struct Clip: Codable, Identifiable, Hashable, Sendable {
     var duration: Double
     var lines: [Line]
     var glossary: [String: Gloss]
+    var roles: [Role]?
+    var scene: SceneInfo?
+
+    func role(_ id: String?) -> Role? { roles?.first { $0.id == id } }
+
+    /// The roles that have at least one line, in the order of the file.
+    var cast: [Role] {
+        let speaking = Set(lines.compactMap(\.who))
+        return (roles ?? []).filter { speaking.contains($0.id) }
+    }
+    var canRolePlay: Bool { cast.count >= 2 }
+
+    var turns: [Turn] {
+        var out: [Turn] = []
+        for i in lines.indices {
+            if let last = out.last, last.who == lines[i].who { out[out.count - 1].lines = last.lines.lowerBound...i }
+            else { out.append(Turn(who: lines[i].who, lines: i...i)) }
+        }
+        return out
+    }
+
+    /// Where a turn starts to play: a moment before its first word, but never inside the line before it.
+    func turnStart(_ turn: Turn) -> Double {
+        let i = turn.lines.lowerBound
+        return min(lines[i].start, max(i > 0 ? lines[i - 1].end : 0, lines[i].start - 0.15))
+    }
 
     /// The last line that has started at `time`. Nil before the first line.
     func lineIndex(at time: Double) -> Int? {

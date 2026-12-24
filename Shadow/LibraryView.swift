@@ -73,6 +73,7 @@ struct ClipRow: View {
                             Text("\(accent.flag) \(accent.name)\(accent.country.isEmpty || accent.country == accent.name ? "" : " · \(accent.country)")")
                                 .font(.subheadline).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
                         }
+                        if let label = clip.scene?.label, !label.isEmpty { Text(label).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                         if !clip.speaker.isEmpty { Text(clip.speaker).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                     }
                     Spacer(minLength: 0)
@@ -212,7 +213,7 @@ struct SearchView: View {
         guard !query.isEmpty else { return [] }
         return library.clips.filter { clip in
             let accent = clip.accentInfo
-            return ([clip.title, clip.speaker, accent?.name ?? "", accent?.place ?? ""] + clip.lines.map(\.text)).contains { $0.localizedStandardContains(query) }
+            return ([clip.title, clip.speaker, accent?.name ?? "", accent?.place ?? "", clip.scene?.label ?? "", clip.scene?.title ?? ""] + clip.cast.map(\.name) + clip.lines.map(\.text)).contains { $0.localizedStandardContains(query) }
         }
     }
 
