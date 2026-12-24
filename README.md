@@ -25,6 +25,7 @@ I built Shadow because I wanted one player that made this easy: lyrics that foll
 
 - **Lyrics that follow the voice.** Each word fills as it is spoken. Tap a line to jump to it.
 - **Quick jumps.** Skip back or forward by 5 or 10 seconds, on the screen or with AirPods: double press for forward, triple press for back.
+- **Role-play.** Choose one person in a scene and speak their lines, and the other person answers you. Your lines are on the right and theirs are on the left, like a chat. The app can wait for you, hide your words, and show the tone and the hidden meaning of each line.
 - **Chunk practice.** Select a few words, and they repeat until you stop. One button rewinds, and you can save the chunk for later.
 - **Speed control.** Slow the speaker down without changing the pitch of the voice.
 - **Word help.** Hold a word to see its meaning, its synonyms and a Google search link.
@@ -32,7 +33,7 @@ I built Shadow because I wanted one player that made this easy: lyrics that foll
 - **Accents with flags.** 34 accents, from Glaswegian to South Indian, with notes on what to listen for.
 - **Playlists.** Group your clips and play them in order.
 
-Meanings and "sounds like" text appear only if they were added to the clip. For other clips, the word panel can still open the iPhone dictionary or Google.
+Meanings, "sounds like" text and role-play appear only if they were added to the clip. For other clips, the word panel can still open the iPhone dictionary or Google.
 
 ## Install it
 
@@ -61,7 +62,7 @@ I install Shadow with Xcode myself, so I have not tested this route yet. If it f
 
 ## Add your own audio
 
-Shadow comes with one example clip. To add your own:
+Shadow comes with two example clips. One is a short scene for role-play. To add your own:
 
 1. Put an audio file and a lyrics file with the **same name** in the Files app, for example `interview.mp3` and `interview.srt`. Lyrics can be `.srt`, `.vtt` or `.lrc`.
 2. In Shadow, tap **+** on the Home tab.
@@ -80,10 +81,10 @@ There is no account, no tracking and no advertising. Your clips stay on your iPh
 - AirPods 1 and 2 have no triple press. The Lock Screen, Siri phrases and AirDrop import are not fully tested on a real iPhone yet.
 - The voice slider lowers the whole recording. It cannot separate a voice from music.
 - The accent notes are short, general descriptions. I have not checked them against a source, and every speaker is different.
-- The example clip uses a computer voice from macOS. Apple allows that voice for personal, non-commercial use only.
+- The example clips use computer voices from macOS. Apple allows those voices for personal, non-commercial use only.
 
 ## For developers
 
-Shadow is written in SwiftUI with no third-party code. Start with the [design notes](docs/DESIGN.md) and the [test report](docs/TEST-REPORT.md). `tools/run-tests.sh all` runs every app test on hidden simulator copies.
+Shadow is written in SwiftUI with no third-party code. Start with the [design notes](docs/DESIGN.md) and the [test report](docs/TEST-REPORT.md). `tools/run-tests.sh all` runs every app test on a temporary simulator and deletes it afterwards.
 
 Problems and ideas are welcome in [Issues](https://github.com/Jaya031/Shadow/issues).
