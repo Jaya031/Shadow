@@ -1,0 +1,815 @@
+{
+ "id": "63550ED0-7B77-42B6-A77B-27B3BBFA9BB3",
+ "title": "Is anyone sitting here?",
+ "speaker": "",
+ "accent": "british",
+ "source": "Computer voices of macOS (Daniel and Flo)",
+ "duration": 25.090998,
+ "lines": [
+  {
+   "who": "tom",
+   "text": "Hi. Is anyone sitting here?",
+   "sounds": "**hie**. iz **eh**·nee·wuhn **si**·ting heer",
+   "tone": "Polite, a little shy",
+   "means": "“May I sit here?”"
+  },
+  {
+   "who": "emma",
+   "text": "No, go ahead. It's all yours.",
+   "sounds": "**noh**, goh uh·**hed**. its **awl** yorz",
+   "tone": "Warm, relaxed",
+   "means": "“Please sit down.”"
+  },
+  {
+   "who": "tom",
+   "text": "Thanks. It's absolutely packed in here today.",
+   "sounds": "**thangks**. its ab·suh·**loot**·lee **pakt** in heer tuh·**day**",
+   "tone": "Friendly small talk",
+   "means": "He starts a conversation."
+  },
+  {
+   "who": "emma",
+   "text": "I know. It's because of the rain.",
+   "sounds": "eye **noh**. its buh·**koz** uhv thuh **rayn**",
+   "tone": "Agreeing",
+   "means": "She is happy to talk."
+  },
+  {
+   "who": "emma",
+   "text": "You look soaked, by the way.",
+   "sounds": "yoo luuk **sohkt**, by thuh **way**",
+   "tone": "Teasing, kind",
+   "means": "“You are very wet!”"
+  },
+  {
+   "who": "tom",
+   "text": "I forgot my umbrella. Again.",
+   "sounds": "eye fuh·**got** my uhm·**breh**·luh. uh·**gen**",
+   "tone": "Laughing at himself",
+   "means": "It happens to him often."
+  },
+  {
+   "who": "emma",
+   "text": "You might want to dry off",
+   "sounds": "yoo **mite** won·tuh **drie** **of**",
+   "tone": "Polite, but a warning",
+   "means": "“Please do not sit yet.”"
+  },
+  {
+   "who": "emma",
+   "text": "before you sit on my scarf.",
+   "sounds": "buh·**for** yoo **sit** on my **skahf**",
+   "tone": "Dry, amused",
+   "means": "The joke comes on the last word."
+  },
+  {
+   "who": "tom",
+   "text": "Oh no. I'm so sorry!",
+   "sounds": "oh **noh**. aym **soh** **so**·ree",
+   "tone": "Shocked, embarrassed",
+   "means": "He sees the scarf now."
+  },
+  {
+   "who": "emma",
+   "text": "Don't worry about it.",
+   "sounds": "dohnt **wuh**·ree uh·**bow**·tit",
+   "tone": "Easy, kind",
+   "means": "“It is not a problem.”"
+  },
+  {
+   "who": "emma",
+   "text": "You can buy me a coffee.",
+   "sounds": "yoo kuhn **bie** mee uh **ko**·fee",
+   "tone": "Playful",
+   "means": "She wants to talk more with him."
+  }
+ ],
+ "glossary": {
+  "packed": {
+   "pos": "adjective",
+   "meaning": "Very full of people.",
+   "synonyms": [
+    "crowded",
+    "full"
+   ]
+  },
+  "soaked": {
+   "pos": "adjective",
+   "meaning": "Very wet.",
+   "synonyms": [
+    "drenched",
+    "wet through"
+   ]
+  },
+  "ahead": {
+   "pos": "adverb",
+   "meaning": "“Go ahead” gives someone permission.",
+   "synonyms": [
+    "please do"
+   ]
+  },
+  "yours": {
+   "pos": "pronoun",
+   "meaning": "“It's all yours” means you can have it.",
+   "synonyms": []
+  },
+  "umbrella": {
+   "pos": "noun",
+   "meaning": "A thing that you hold over your head in the rain.",
+   "synonyms": [
+    "brolly (British)"
+   ]
+  },
+  "scarf": {
+   "pos": "noun",
+   "meaning": "A long piece of cloth for your neck.",
+   "synonyms": []
+  },
+  "dry": {
+   "pos": "verb",
+   "meaning": "“Dry off” means to become dry after you get wet.",
+   "synonyms": []
+  },
+  "might": {
+   "pos": "modal verb",
+   "meaning": "“You might want to…” is a polite way to give advice.",
+   "synonyms": []
+  },
+  "worry": {
+   "pos": "verb",
+   "meaning": "“Don't worry about it” accepts an apology.",
+   "synonyms": []
+  },
+  "absolutely": {
+   "pos": "adverb",
+   "meaning": "Completely. It makes a strong adjective stronger.",
+   "synonyms": [
+    "totally",
+    "completely"
+   ]
+  },
+  "forgot": {
+   "pos": "verb",
+   "meaning": "Did not remember.",
+   "synonyms": []
+  },
+  "a": {
+   "pos": "article",
+   "meaning": "One. It shows that the thing is not a special one.",
+   "synonyms": []
+  },
+  "about": {
+   "pos": "preposition",
+   "meaning": "“Worry about it” = think about a problem.",
+   "synonyms": []
+  },
+  "again": {
+   "pos": "adverb",
+   "meaning": "One more time. Here: it also happened before.",
+   "synonyms": [
+    "once more"
+   ]
+  },
+  "all": {
+   "pos": "adverb",
+   "meaning": "“All yours” = completely for you.",
+   "synonyms": [
+    "completely"
+   ]
+  },
+  "anyone": {
+   "pos": "pronoun",
+   "meaning": "Any person.",
+   "synonyms": [
+    "anybody"
+   ]
+  },
+  "because": {
+   "pos": "conjunction",
+   "meaning": "“Because of” gives the reason.",
+   "synonyms": [
+    "due to"
+   ]
+  },
+  "before": {
+   "pos": "conjunction",
+   "meaning": "Earlier than this action.",
+   "synonyms": []
+  },
+  "buy": {
+   "pos": "verb",
+   "meaning": "Pay for something. “Buy me a coffee” = pay for a coffee for me.",
+   "synonyms": [
+    "get",
+    "treat to"
+   ]
+  },
+  "by": {
+   "pos": "preposition",
+   "meaning": "“By the way” adds a new idea to the conversation.",
+   "synonyms": [
+    "incidentally"
+   ]
+  },
+  "can": {
+   "pos": "modal verb",
+   "meaning": "Here: a friendly suggestion.",
+   "synonyms": [
+    "could"
+   ]
+  },
+  "coffee": {
+   "pos": "noun",
+   "meaning": "A hot drink. “A coffee” = one cup of coffee.",
+   "synonyms": []
+  },
+  "don't": {
+   "pos": "verb",
+   "meaning": "Do not.",
+   "synonyms": []
+  },
+  "go": {
+   "pos": "verb",
+   "meaning": "“Go ahead” = yes, please do it.",
+   "synonyms": []
+  },
+  "here": {
+   "pos": "adverb",
+   "meaning": "In this place.",
+   "synonyms": []
+  },
+  "hi": {
+   "pos": "exclamation",
+   "meaning": "A friendly word to greet a person.",
+   "synonyms": [
+    "hello",
+    "hey"
+   ]
+  },
+  "i": {
+   "pos": "pronoun",
+   "meaning": "The person who speaks.",
+   "synonyms": []
+  },
+  "i'm": {
+   "pos": "short form",
+   "meaning": "I am.",
+   "synonyms": []
+  },
+  "in": {
+   "pos": "preposition",
+   "meaning": "Inside. “In here” = inside this place.",
+   "synonyms": [
+    "inside"
+   ]
+  },
+  "is": {
+   "pos": "verb",
+   "meaning": "A form of “be”.",
+   "synonyms": []
+  },
+  "it": {
+   "pos": "pronoun",
+   "meaning": "The thing that the people talk about.",
+   "synonyms": []
+  },
+  "it's": {
+   "pos": "short form",
+   "meaning": "It is.",
+   "synonyms": []
+  },
+  "know": {
+   "pos": "verb",
+   "meaning": "“I know” = I agree, I see it too.",
+   "synonyms": [
+    "agree"
+   ]
+  },
+  "look": {
+   "pos": "verb",
+   "meaning": "Seem. Here: how he appears to her.",
+   "synonyms": [
+    "seem",
+    "appear"
+   ]
+  },
+  "me": {
+   "pos": "pronoun",
+   "meaning": "The person who speaks, as the object.",
+   "synonyms": []
+  },
+  "my": {
+   "pos": "determiner",
+   "meaning": "It belongs to the person who speaks.",
+   "synonyms": []
+  },
+  "no": {
+   "pos": "exclamation",
+   "meaning": "Here: no, nobody sits here. In “Oh no”, it shows shock.",
+   "synonyms": []
+  },
+  "of": {
+   "pos": "preposition",
+   "meaning": "Part of “because of”.",
+   "synonyms": []
+  },
+  "off": {
+   "pos": "adverb",
+   "meaning": "Part of “dry off” = become dry.",
+   "synonyms": []
+  },
+  "oh": {
+   "pos": "exclamation",
+   "meaning": "A sound of surprise.",
+   "synonyms": []
+  },
+  "on": {
+   "pos": "preposition",
+   "meaning": "Touching the top of something.",
+   "synonyms": [
+    "on top of"
+   ]
+  },
+  "rain": {
+   "pos": "noun",
+   "meaning": "Water that falls from the clouds.",
+   "synonyms": [
+    "wet weather",
+    "shower"
+   ]
+  },
+  "sit": {
+   "pos": "verb",
+   "meaning": "Rest on a chair.",
+   "synonyms": [
+    "take a seat"
+   ]
+  },
+  "sitting": {
+   "pos": "verb",
+   "meaning": "A form of “sit”. “Is anyone sitting here?” = is this seat free?",
+   "synonyms": []
+  },
+  "so": {
+   "pos": "adverb",
+   "meaning": "Very. It makes “sorry” stronger.",
+   "synonyms": [
+    "very",
+    "really"
+   ]
+  },
+  "sorry": {
+   "pos": "adjective",
+   "meaning": "He feels bad about what he did.",
+   "synonyms": [
+    "apologetic"
+   ]
+  },
+  "thanks": {
+   "pos": "exclamation",
+   "meaning": "A friendly way to say “thank you”.",
+   "synonyms": [
+    "cheers (British)"
+   ]
+  },
+  "the": {
+   "pos": "article",
+   "meaning": "It shows that both people know which thing.",
+   "synonyms": []
+  },
+  "to": {
+   "pos": "particle",
+   "meaning": "It comes before a verb: “to dry off”.",
+   "synonyms": []
+  },
+  "today": {
+   "pos": "adverb",
+   "meaning": "On this day.",
+   "synonyms": []
+  },
+  "want": {
+   "pos": "verb",
+   "meaning": "“You might want to…” = it is a good idea to…",
+   "synonyms": []
+  },
+  "way": {
+   "pos": "noun",
+   "meaning": "“By the way” adds a new idea to the conversation.",
+   "synonyms": []
+  },
+  "you": {
+   "pos": "pronoun",
+   "meaning": "The person who listens.",
+   "synonyms": []
+  }
+ },
+ "heard": [
+  {
+   "t": "Hi,",
+   "s": 0.0,
+   "e": 0.32,
+   "hz": 103
+  },
+  {
+   "t": "is",
+   "s": 0.64,
+   "e": 0.78,
+   "hz": 119
+  },
+  {
+   "t": "anyone",
+   "s": 0.78,
+   "e": 1.16,
+   "hz": 127
+  },
+  {
+   "t": "sitting",
+   "s": 1.16,
+   "e": 1.54,
+   "hz": 113
+  },
+  {
+   "t": "here?",
+   "s": 1.54,
+   "e": 2.0,
+   "hz": 85
+  },
+  {
+   "t": "No,",
+   "s": 2.4,
+   "e": 2.7,
+   "hz": 276
+  },
+  {
+   "t": "go",
+   "s": 2.98,
+   "e": 3.18,
+   "hz": 138
+  },
+  {
+   "t": "ahead.",
+   "s": 3.18,
+   "e": 3.5,
+   "hz": 267
+  },
+  {
+   "t": "It's",
+   "s": 4.16,
+   "e": 4.42,
+   "hz": 250
+  },
+  {
+   "t": "all",
+   "s": 4.42,
+   "e": 4.6,
+   "hz": 258
+  },
+  {
+   "t": "yours.",
+   "s": 4.6,
+   "e": 4.92,
+   "hz": 250
+  },
+  {
+   "t": "Thanks.",
+   "s": 5.46,
+   "e": 5.84,
+   "hz": 119
+  },
+  {
+   "t": "It's",
+   "s": 6.38,
+   "e": 6.62,
+   "hz": 114
+  },
+  {
+   "t": "absolutely",
+   "s": 6.62,
+   "e": 7.06,
+   "hz": 121
+  },
+  {
+   "t": "packed",
+   "s": 7.06,
+   "e": 7.54,
+   "hz": 114
+  },
+  {
+   "t": "in",
+   "s": 7.54,
+   "e": 7.74,
+   "hz": 118
+  },
+  {
+   "t": "here",
+   "s": 7.74,
+   "e": 7.92,
+   "hz": 114
+  },
+  {
+   "t": "today.",
+   "s": 7.92,
+   "e": 8.26,
+   "hz": 93
+  },
+  {
+   "t": "I",
+   "s": 8.78,
+   "e": 8.98,
+   "hz": 250
+  },
+  {
+   "t": "know.",
+   "s": 8.98,
+   "e": 9.22,
+   "hz": 250
+  },
+  {
+   "t": "It's",
+   "s": 9.78,
+   "e": 10.02,
+   "hz": 250
+  },
+  {
+   "t": "because",
+   "s": 10.02,
+   "e": 10.34,
+   "hz": 250
+  },
+  {
+   "t": "of",
+   "s": 10.34,
+   "e": 10.64,
+   "hz": 235
+  },
+  {
+   "t": "the",
+   "s": 10.64,
+   "e": 10.76,
+   "hz": 235
+  },
+  {
+   "t": "rain.",
+   "s": 10.76,
+   "e": 11.12,
+   "hz": 250
+  },
+  {
+   "t": "You",
+   "s": 11.6,
+   "e": 11.82,
+   "hz": 250
+  },
+  {
+   "t": "looked",
+   "s": 11.82,
+   "e": 12.08,
+   "hz": 267
+  },
+  {
+   "t": "soaked,",
+   "s": 12.08,
+   "e": 12.44,
+   "hz": 250
+  },
+  {
+   "t": "by",
+   "s": 12.74,
+   "e": 12.92,
+   "hz": 250
+  },
+  {
+   "t": "the",
+   "s": 12.92,
+   "e": 13.04,
+   "hz": 235
+  },
+  {
+   "t": "way.",
+   "s": 13.04,
+   "e": 13.36,
+   "hz": 250
+  },
+  {
+   "t": "I",
+   "s": 13.72,
+   "e": 13.88,
+   "hz": 146
+  },
+  {
+   "t": "forgot",
+   "s": 13.88,
+   "e": 14.16,
+   "hz": 133
+  },
+  {
+   "t": "my",
+   "s": 14.16,
+   "e": 14.5,
+   "hz": 118
+  },
+  {
+   "t": "umbrella,",
+   "s": 14.5,
+   "e": 14.9,
+   "hz": 98
+  },
+  {
+   "t": "again.",
+   "s": 15.28,
+   "e": 15.6,
+   "hz": 101
+  },
+  {
+   "t": "You",
+   "s": 16.06,
+   "e": 16.28,
+   "hz": 250
+  },
+  {
+   "t": "might",
+   "s": 16.28,
+   "e": 16.46,
+   "hz": 188
+  },
+  {
+   "t": "want",
+   "s": 16.46,
+   "e": 16.76,
+   "hz": 258
+  },
+  {
+   "t": "to",
+   "s": 16.76,
+   "e": 17.0,
+   "hz": 267
+  },
+  {
+   "t": "dry",
+   "s": 17.0,
+   "e": 17.22,
+   "hz": 267
+  },
+  {
+   "t": "off",
+   "s": 17.22,
+   "e": 17.48,
+   "hz": 267
+  },
+  {
+   "t": "before",
+   "s": 17.48,
+   "e": 17.76,
+   "hz": 250
+  },
+  {
+   "t": "you",
+   "s": 17.76,
+   "e": 18.06,
+   "hz": 250
+  },
+  {
+   "t": "sit",
+   "s": 18.06,
+   "e": 18.24,
+   "hz": 250
+  },
+  {
+   "t": "on",
+   "s": 18.24,
+   "e": 18.48,
+   "hz": 235
+  },
+  {
+   "t": "my",
+   "s": 18.48,
+   "e": 18.66,
+   "hz": 170
+  },
+  {
+   "t": "scarf.",
+   "s": 18.66,
+   "e": 19.0,
+   "hz": 267
+  },
+  {
+   "t": "Oh",
+   "s": 19.46,
+   "e": 19.66,
+   "hz": 154
+  },
+  {
+   "t": "no,",
+   "s": 19.66,
+   "e": 19.88,
+   "hz": 116
+  },
+  {
+   "t": "I'm",
+   "s": 20.26,
+   "e": 20.48,
+   "hz": 111
+  },
+  {
+   "t": "so",
+   "s": 20.48,
+   "e": 20.72,
+   "hz": 167
+  },
+  {
+   "t": "sorry.",
+   "s": 20.72,
+   "e": 21.08,
+   "hz": 140
+  },
+  {
+   "t": "Don't",
+   "s": 21.52,
+   "e": 21.88,
+   "hz": 138
+  },
+  {
+   "t": "worry",
+   "s": 21.88,
+   "e": 22.2,
+   "hz": 267
+  },
+  {
+   "t": "about",
+   "s": 22.2,
+   "e": 22.5,
+   "hz": 211
+  },
+  {
+   "t": "it.",
+   "s": 22.5,
+   "e": 22.84,
+   "hz": 167
+  },
+  {
+   "t": "You",
+   "s": 23.26,
+   "e": 23.44,
+   "hz": 250
+  },
+  {
+   "t": "can",
+   "s": 23.44,
+   "e": 23.64,
+   "hz": 235
+  },
+  {
+   "t": "buy",
+   "s": 23.64,
+   "e": 23.86,
+   "hz": 267
+  },
+  {
+   "t": "me",
+   "s": 23.86,
+   "e": 24.08,
+   "hz": 286
+  },
+  {
+   "t": "a",
+   "s": 24.08,
+   "e": 24.2,
+   "hz": 235
+  },
+  {
+   "t": "coffee.",
+   "s": 24.2,
+   "e": 24.52,
+   "hz": 267
+  }
+ ],
+ "scene": {
+  "title": "Is anyone sitting here?",
+  "place": "A busy café in London, on a rainy day",
+  "before": "Tom has walked through the rain without an umbrella.",
+  "situation": "Tom looks for a seat. Emma has a free chair at her table, but her scarf is on it.",
+  "tone": "Light and friendly. Two strangers make small talk."
+ },
+ "roles": [
+  {
+   "id": "tom",
+   "name": "Tom",
+   "about": "A tired office worker.",
+   "feels": "Wet, cold and a little embarrassed.",
+   "wants": "A seat and something warm.",
+   "speaks": "Friendly and polite, with a small laugh at himself."
+  },
+  {
+   "id": "emma",
+   "name": "Emma",
+   "about": "A regular guest of the café.",
+   "feels": "Relaxed and amused.",
+   "wants": "Some company, and a dry scarf.",
+   "speaks": "Warm and teasing. Say the jokes with a straight face."
+  }
+ ],
+ "focus": [
+  0.5,
+  0.55
+ ]
+}

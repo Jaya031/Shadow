@@ -61,7 +61,7 @@ final class LibraryUITests: UITestCase {
     }
 
     func testBrowseByAccentAndImportButton() {
-        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'British' AND label CONTAINS '1 clip'")).firstMatch
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'British' AND label CONTAINS '2 clips'")).firstMatch
         for _ in 0..<4 where !card.isHittable { app.swipeUp(velocity: .slow) }
         see(card).tap(); see(button("About this accent")); see(button("More for My first week in London"))
         app.navigationBars.buttons.firstMatch.tap()

@@ -6,11 +6,10 @@ struct PlayerView: View {
     @AppStorage("pauseOnLookup") private var pauseOnLookup = true
     @AppStorage("keepAwake") private var keepAwake = true
     @State private var showSettings = false
-    @State private var shownAccent: Accent?
+    @State private var showInfo = false
+    @State private var showRolePlay = false
     @State private var picking = false
     @State private var firstPick: Word?
-    @State private var showVoice = false
-    @Environment(Library.self) private var library
     @Environment(Player.self) private var player
     @Environment(\.dismiss) private var dismiss
     @State private var held: HeldWord?
@@ -43,32 +42,29 @@ struct PlayerView: View {
                                 if picking || player.chunk != nil {
                                     ChunkBar(clip: clip, picking: picking, hasFirst: firstPick != nil) { picking = false; firstPick = nil }
                                         .transition(.move(edge: .bottom).combined(with: .opacity))
+                                } else if player.repeatedLine != nil {
+                                    RepeatBar().transition(.move(edge: .bottom).combined(with: .opacity))
                                 }
                             }
                             .padding(.horizontal, 20).padding(.bottom, 4)
                         }
-                        .overlay(alignment: .bottomTrailing) {
-                            if showVoice { VoiceSlider().padding(.trailing, 24).padding(.bottom, picking || player.chunk != nil ? 66 : 8).transition(.scale(scale: 0.6, anchor: .bottom).combined(with: .opacity)) }
-                        }
                 }
-                PlayerControls(showVoice: $showVoice, picking: picking) {
-                    firstPick = nil
-                    picking.toggle()
-                }
+                PlayerControls()
             }
         }
         .animation(.easeOut(duration: 0.2), value: player.isYourTurn)
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: picking)
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: player.chunk)
-        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: showVoice)
+        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: player.repeatedLine != nil)
         .onChange(of: clip.id) { picking = false; firstPick = nil }
         .offset(y: drag)
         .onAppear { UIApplication.shared.isIdleTimerDisabled = keepAwake && player.isPlaying }
-        .onChange(of: player.isPlaying) { _, playing in UIApplication.shared.isIdleTimerDisabled = keepAwake && playing }
+        .onChange(of: player.isPlaying) { _, playing in if player.rolePlay == nil { UIApplication.shared.isIdleTimerDisabled = keepAwake && playing } }   // a role-play on top decides for itself
         .onChange(of: keepAwake) { _, on in UIApplication.shared.isIdleTimerDisabled = on && player.isPlaying }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .sheet(isPresented: $showSettings) { SettingsView() }
-        .sheet(item: $shownAccent) { AccentSheet(accent: $0, offersSettings: true) }
+        .sheet(isPresented: $showInfo) { ClipInfoSheet(clip: clip, offersSettings: true) }
+        .fullScreenCover(isPresented: $showRolePlay) { RolePlayView() }
         .sensoryFeedback(.impact(weight: .medium), trigger: haptic)
         .sheet(item: $held, onDismiss: { if resumeAfterLookup { player.play() } }) { item in
             LookupSheet(word: item.word.t, glossary: clip.glossary)
@@ -101,30 +97,33 @@ struct PlayerView: View {
                 .padding(.vertical, -9.5)
                 .accessibilityLabel("Close player")
             HStack(spacing: 12) {
-                ArtworkTile(clip: clip, image: player.artwork, size: 52)
+                if let image = player.artwork { ArtworkTile(clip: clip, image: image, size: 52) }   // a letter tile only takes space from the title
                 VStack(alignment: .leading, spacing: 2) {
                     Text(clip.title).font(.headline).lineLimit(1)
-                    if let accent = clip.accentInfo {
-                        Button { shownAccent = accent } label: {
+                    let accent = clip.accentInfo
+                    if accent != nil || clip.scene != nil {
+                        Button { showInfo = true } label: {
                             HStack(spacing: 4) {
-                                Text("\(accent.flag) \(accent.name)").lineLimit(1)
+                                Text(accent.map { "\($0.flag) \($0.name)" } ?? clip.scene?.label ?? "").lineLimit(1)
                                 Image(systemName: "info.circle").font(.caption)
                             }
                             .font(.subheadline).foregroundStyle(.white.opacity(0.8)).contentShape(.rect)
                         }
-                        .accessibilityLabel("Accent: \(accent.name). Show details")
-                    } else {
-                        // No accent, so no accent sheet: this opens the settings directly.
-                        Button { showSettings = true } label: {
-                            Label(clip.speaker.isEmpty ? "Settings" : clip.speaker, systemImage: "gearshape").lineLimit(1)
-                                .font(.subheadline).foregroundStyle(.white.opacity(0.8)).contentShape(.rect)
-                        }
-                        .accessibilityLabel("Settings")
+                        .accessibilityLabel(accent.map { "Accent: \($0.name). Show details" } ?? "About this scene")
+                    } else if !clip.speaker.isEmpty {
+                        Text(clip.speaker).lineLimit(1).font(.subheadline).foregroundStyle(.white.opacity(0.8))
                     }
                 }
                 Spacer(minLength: 8)
                 SpeedControl()
             }
+            PlayerMenus(clip: clip, picking: picking, startPicking: {
+                firstPick = nil
+                picking = true
+            }, startRolePlay: {
+                player.pause()
+                showRolePlay = true
+            }, openSettings: { showSettings = true })
         }
         .padding(.horizontal, 24)
         .padding(.top, 8)
@@ -141,88 +140,54 @@ struct PlayerView: View {
     }
 }
 
+/// Only the position and the play buttons. Every other tool is in `PlayerMenus`.
 struct PlayerControls: View {
-    @Binding var showVoice: Bool
-    let picking: Bool
-    let startPicking: () -> Void
-    @AppStorage("showSounds") private var showSounds = false
     @Environment(Player.self) private var player
-    @Environment(Library.self) private var library
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 16) {
             Scrubber()
             HStack(spacing: 0) {
                 skipButton(-10)
                 skipButton(-5)
                 Button { player.toggle() } label: {
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").font(.system(size: 46))
-                        .contentTransition(.symbolEffect(.replace)).frame(maxWidth: .infinity, minHeight: 60)
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").font(.system(size: 52))
+                        .contentTransition(.symbolEffect(.replace)).frame(maxWidth: .infinity, minHeight: 68)
                 }
                 .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
                 skipButton(5)
                 skipButton(10)
-            }
-            HStack {
-                Button { player.toggleRepeat() } label: { toggleIcon("repeat.1", on: player.repeatedLine != nil) }
-                .disabled(player.clip?.lines.isEmpty ?? true)
-                .accessibilityLabel("Repeat this line")
-                .accessibilityValue(player.repeatedLine != nil ? "On" : "Off")
-                Spacer()
-                Button { showSounds.toggle() } label: { toggleIcon("character.phonetic", on: showSounds && player.clip?.hasSounds == true) }
-                    .disabled(player.clip?.hasSounds != true)
-                    .opacity(player.clip?.hasSounds == true ? 1 : 0.35)
-                    .accessibilityLabel("Show how each line sounds")
-                    .accessibilityValue(showSounds ? "On" : "Off")
-                Spacer()
-                chunkButton
-                Spacer()
-                Button { showVoice.toggle() } label: { toggleIcon("music.microphone", on: showVoice || player.voiceLevel < 1) }
-                    .accessibilityLabel("Volume of the speaker")
-                    .accessibilityValue("\(Int(player.voiceLevel * 100)) percent")
-                Spacer()
-                RoutePicker().frame(width: 44, height: 44).accessibilityLabel("Audio output")
             }
         }
         .buttonStyle(PressStyle())
         .foregroundStyle(.white)
         .padding(.horizontal, 28)
         .padding(.top, 6)
-        .padding(.bottom, 10)
+        .padding(.bottom, 26)
     }
 
-    /// Opens the selection at once, or a menu if this clip has saved chunks.
-    @ViewBuilder private var chunkButton: some View {
-        let icon = toggleIcon("scissors", on: picking || player.chunk != nil)
-        let saved = player.clip.map { library.chunks[$0.id] ?? [] } ?? []
-        Group {
-            if saved.isEmpty || picking {
-                Button(action: startPicking) { icon }
-            } else {
-                Menu {
-                    Button("Select a new chunk", systemImage: "scissors", action: startPicking)
-                    Section("Saved chunks") {
-                        ForEach(saved) { part in Button(part.text) { player.practise(part) } }
-                    }
-                } label: { icon }
-            }
-        }
-        .disabled(player.clip?.lines.isEmpty ?? true)
-        .accessibilityLabel("Practise a chunk")
-    }
-
-    private func toggleIcon(_ name: String, on: Bool) -> some View {
-        Image(systemName: name).font(.system(size: 19, weight: .semibold)).frame(width: 44, height: 44)
-            .foregroundStyle(on ? .black : .white)
-            .background(.white.opacity(on ? 0.95 : 0), in: .rect(cornerRadius: 11, style: .continuous))
-    }
-
+    /// The 5-second jump is the usual one, so the 10-second jump is smaller and softer.
     private func skipButton(_ seconds: Int) -> some View {
-        Button { player.skip(Double(seconds)) } label: {
+        let long = abs(seconds) == 10
+        return Button { player.skip(Double(seconds)) } label: {
             Image(systemName: "\(seconds < 0 ? "gobackward" : "goforward").\(abs(seconds))")
-                .font(.system(size: 31)).frame(maxWidth: .infinity, minHeight: 60)
+                .font(.system(size: long ? 25 : 35)).opacity(long ? 0.7 : 1).frame(maxWidth: .infinity, minHeight: 68)
         }
         .accessibilityLabel("\(seconds < 0 ? "Back" : "Forward") \(abs(seconds)) seconds")
+    }
+}
+
+/// Shows that a line repeats, and stops it with one tap.
+struct RepeatBar: View {
+    @Environment(Player.self) private var player
+    var body: some View {
+        HStack(spacing: 4) {
+            Label("Repeating this line", systemImage: "repeat.1").font(.subheadline.weight(.semibold)).padding(.leading, 12)
+            Spacer()
+            Button { player.toggleRepeat() } label: { Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: 40, height: 40) }
+                .accessibilityLabel("Stop repeating")
+        }
+        .padding(6).foregroundStyle(.white).buttonStyle(PressStyle()).glassEffect(.regular, in: .capsule)
     }
 }
 
@@ -263,30 +228,6 @@ struct ChunkBar: View {
 
     private func icon(_ name: String, _ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) { Image(systemName: name).font(.body.weight(.semibold)).frame(width: 40, height: 40) }.accessibilityLabel(label)
-    }
-}
-
-/// Vertical slider for the speaker's voice.
-struct VoiceSlider: View {
-    @Environment(Player.self) private var player
-    private let height: CGFloat = 180
-
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            Rectangle().fill(.white.opacity(0.18))
-            Rectangle().fill(.white).frame(height: height * player.voiceLevel)
-            Image(systemName: player.voiceLevel == 0 ? "person.wave.2" : "person.wave.2.fill").font(.title3)
-                .foregroundStyle(player.voiceLevel > 0.2 ? .black : .white).padding(.bottom, 14)
-        }
-        .frame(width: 58, height: height)
-        .clipShape(.rect(cornerRadius: 24, style: .continuous))
-        .glassEffect(.regular, in: .rect(cornerRadius: 24))
-        .contentShape(.rect)
-        .gesture(DragGesture(minimumDistance: 0).onChanged { player.voiceLevel = min(1, max(0, 1 - $0.location.y / height)) })
-        .accessibilityElement()
-        .accessibilityLabel("Volume of the speaker")
-        .accessibilityValue("\(Int(player.voiceLevel * 100)) percent")
-        .accessibilityAdjustableAction { player.voiceLevel = min(1, max(0, player.voiceLevel + ($0 == .increment ? 0.1 : -0.1))) }
     }
 }
 
@@ -385,8 +326,8 @@ struct Scrubber: View {
 struct RoutePicker: UIViewRepresentable {
     func makeUIView(context: Context) -> AVRoutePickerView {
         let view = AVRoutePickerView()
-        view.tintColor = .white
-        view.activeTintColor = .white
+        view.tintColor = .clear
+        view.activeTintColor = .clear
         return view
     }
     func updateUIView(_ view: AVRoutePickerView, context: Context) {}

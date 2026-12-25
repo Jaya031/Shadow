@@ -7,4 +7,5 @@ __pycache__/
 # Practice clips can hold other people's audio. Only the example is published.
 clips/*
 !clips/example/
+!clips/example-scene/
 /*.shadowclip

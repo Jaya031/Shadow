@@ -275,8 +275,8 @@ final class LibraryStructureTests: PlayerTestCase {
     func testExampleComesOnlyOnce() async throws {
         let d = UserDefaults.standard, before = d.object(forKey: "exampleAdded"); defer { d.set(before, forKey: "exampleAdded") }
         d.removeObject(forKey: "exampleAdded")
-        await library.addExampleOnce(); XCTAssertEqual(library.clips.count, 1)
-        library.delete(library.clips[0]); await library.addExampleOnce(); XCTAssertTrue(library.clips.isEmpty)
+        await library.addExampleOnce(); XCTAssertEqual(library.clips.count, 2)
+        library.clips.forEach(library.delete); await library.addExampleOnce(); XCTAssertTrue(library.clips.isEmpty)
     }
 
     func testAccentShelfOrder() throws {

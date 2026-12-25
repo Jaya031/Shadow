@@ -54,6 +54,38 @@ class Logic(unittest.TestCase):
         with self.assertRaises(SystemExit): build(make([("I", "")], glossary={"i": {"meaning": ""}}), b"")
         with self.assertRaises(SystemExit): build(make([("a b", "")], [{"t": "a", "s": 0, "e": 9}, {"t": "b", "s": 9, "e": 10}], 3.0), b"")
 
+    def test_roles_and_scene(self):
+        def scene(whos, roles=("a", "b"), info=None):
+            d = make([("I can not", ""), ("see you there.", "")])
+            for line, who in zip(d["lines"], whos):
+                line.update(who=who, tone="dry", means="")
+            d["roles"] = [{"id": r, "name": r.upper()} for r in roles]
+            d["scene"] = info
+            return d
+        clip = build(scene("ab", info={"show": "S", "season": 1, "episode": None, "place": ""}), b"")[0]["clip"]
+        self.assertEqual([line["who"] for line in clip["lines"]], ["a", "b"])
+        self.assertEqual(clip["lines"][0]["tone"], "dry")
+        self.assertNotIn("means", clip["lines"][0])
+        self.assertEqual(clip["scene"], {"show": "S", "season": 1})
+        plain = build(make([("I can not", "")]), b"")[0]["clip"]
+        self.assertFalse({"roles", "scene"} & set(plain) or "who" in plain["lines"][0])
+        for bad in (scene("ac"), scene("ab", ("a", "a", "b")), scene("ab", ("a", "b", "")), dict(scene("ab"), roles=[{"id": "a"}])):
+            with self.assertRaises(SystemExit): build(bad, b"")
+        d = scene("ab"); d["lines"].append({"text": "there.", "sounds": ""}); d["lines"][1]["text"] = "see you"
+        with self.assertRaises(SystemExit) as e: build(d, b"")
+        self.assertIn("there.", str(e.exception))
+
+    def test_pitch(self):
+        with tempfile.TemporaryDirectory() as t:
+            wav = Path(t) / "a.wav"
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=110:d=1", "-f", "lavfi", "-i", "sine=220:d=1", "-f", "lavfi", "-i", "anullsrc=d=1",
+                            "-filter_complex", "concat=n=3:v=0:a=1", str(wav)], check=True)
+            heard = [{"t": "x", "s": s, "e": e} for s, e in ((0.1, 0.9), (1.1, 1.9), (2.2, 2.9), (0.5, 0.51), (5, 6))]
+            shadowclip.add_pitch(wav, heard)
+        self.assertAlmostEqual(heard[0]["hz"], 110, delta=5)
+        self.assertAlmostEqual(heard[1]["hz"], 220, delta=10)
+        self.assertTrue(all("hz" not in w for w in heard[2:]))
+
     def test_split(self):
         self.assertEqual(split_lines([]), [])
         self.assertEqual(split_lines(HEARD), ["I can not see you there."])
@@ -65,7 +97,7 @@ class Logic(unittest.TestCase):
         self.assertEqual(len(split_lines(w(" ".join("abcdefghijklmnopqr")))), 2)
 
     def test_random_corrections_always_give_a_valid_clip(self):
-        """Property test: whatever Claude corrects, times stay in order and every word is kept."""
+        """Property test: whatever gets corrected, times stay in order and every word is kept."""
         rnd = random.Random(7)
         for case in range(3000):
             t, heard = 0.0, []
@@ -110,9 +142,11 @@ class CommandLine(unittest.TestCase):
             text = self.call("draft", sound, "--out", out, "--start", "1", "--end", "5", "--title", "a/b: c", "--accent", "rp")
             self.assertIn("6 words, 1 lines", text)
             with self.assertRaises(SystemExit): self.call("draft", sound, "--out", out)  # protects corrections
+            first = json.loads((out / "draft.json").read_text())["id"]
             self.call("draft", sound, "--out", out, "--force", "--title", "a/b: c", "--accent", "rp", "--start", "1", "--end", "5")
         data = json.loads((out / "draft.json").read_text())
         self.assertAlmostEqual(data["duration"], 4, delta=0.15)
+        self.assertEqual(data["id"], first)  # a new draft updates the clip in the app and does not add a second one
         text = self.call("pack", out)
         self.assertIn("no 'sounds' yet", text); self.assertIn("no meaning yet", text)
         file = plistlib.loads((out / "a-b- c.shadowclip").read_bytes())
@@ -125,6 +159,41 @@ class CommandLine(unittest.TestCase):
         data["title"] = "🙂" * 200; (out / "draft.json").write_text(json.dumps(data)); self.call("pack", out)  # long name
         data["title"] = ""; (out / "draft.json").write_text(json.dumps(data)); self.call("pack", out)
         self.assertTrue((out / "Clip.shadowclip").exists())
+
+    def test_quiet_recording_gets_louder_and_keeps_its_length(self):
+        quiet = self.dir / "quiet.wav"
+        shadowclip.run("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=4", "-af", "volume=-25dB", quiet)
+        gain = float(shadowclip.level(quiet, []).split("=")[1].split("dB")[0])
+        self.assertTrue(15 < gain <= 30, gain)
+        self.assertTrue(shadowclip.level(self.dir / "none.wav", []).startswith("volume=0.0dB"))
+
+    def fake_phone(self, phones=1, opens=True, imports=True):
+        """Stands in for devicectl and the app: opening the app moves the file from Documents to the library."""
+        files = set()
+        def ctl(*args):
+            if args[:2] == ("list", "devices"):
+                sim = {"hardwareProperties": {"reality": "simulated", "platform": "iOS", "udid": "SIM"}, "connectionProperties": {"pairingState": "paired"}}
+                real = [{"hardwareProperties": {"reality": "physical", "platform": "iOS", "udid": f"P{i}"}, "connectionProperties": {"pairingState": "paired"}} for i in range(phones)]
+                return True, {"devices": [sim, *real]}, ""
+            if "copy" in args: files.add(args[-1]); return True, {}, ""
+            if "launch" in args:
+                if opens and imports:
+                    for f in list(files): files.remove(f); files.add(f"Library/Application Support/Clips/{Path(f).stem}/clip.plist")
+                return opens, {}, ""
+            return True, {"files": [{"relativePath": f} for f in files]}, ""
+        return mock.patch.object(shadowclip, "devicectl", ctl), mock.patch.object(shadowclip.time, "sleep", lambda _: None)
+
+    def test_send(self):
+        good, bad = self.dir / "a.shadowclip", self.dir / "b.shadowclip"
+        good.write_bytes(plistlib.dumps({"clip": {"id": "ID1", "title": "One"}, "audio": b""})); bad.write_text("x")
+        def go(*files, **phone):
+            one, two = self.fake_phone(**phone)
+            with one, two: return self.call("send", *files)
+        self.assertIn("In the library on the iPhone: One", go(good))
+        for files, phone, words in (([good, bad], {}, "not a .shadowclip"), ([good], {"phones": 0}, "No paired iPhone"), ([good], {"phones": 2}, "--device"),
+                                    ([good], {"opens": False}, "locked"), ([good], {"imports": False}, "not in the library yet")):
+            with self.assertRaises(SystemExit) as e: go(*files, **phone)
+            self.assertIn(words, e.exception.code)
 
     def test_clear_errors(self):
         for args in (["draft", "x.wav", "--out", self.dir / "d", "--accent", "martian"], ["draft", self.dir / "none.wav", "--out", self.dir / "d"],

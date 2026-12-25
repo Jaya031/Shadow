@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 @MainActor @Observable
 final class Router {
     var showPlayer = false
+    var showRolePlay = false
     var showSettings = false
     var importing = false
     var editing: Clip?
@@ -51,6 +52,7 @@ struct RootView: View {
             }
         }
         .fullScreenCover(isPresented: $router.showPlayer) { PlayerView() }
+        .fullScreenCover(isPresented: $router.showRolePlay) { RolePlayView() }
         .sheet(isPresented: $router.showSettings) { SettingsView() }
         .sheet(item: $router.shared) { ShareSheet(url: $0.url).presentationDetents([.medium, .large]) }
         .sheet(item: $router.accent) { AccentSheet(accent: $0) }

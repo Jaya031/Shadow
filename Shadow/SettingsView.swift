@@ -11,6 +11,8 @@ struct SettingsView: View {
     @AppStorage("pauseOnLookup") private var pauseOnLookup = true
     @AppStorage("keepAwake") private var keepAwake = true
     @AppStorage("showSounds") private var showSounds = false
+    @AppStorage("hideMyLines") private var hideMyLines = false
+    @AppStorage("showNotes") private var showNotes = true
     @State private var confirmReset = false
 
     var body: some View {
@@ -30,6 +32,18 @@ struct SettingsView: View {
                     Picker("When a clip ends", selection: $player.endAction) { ForEach(EndAction.allCases) { Text($0.label).tag($0) } }
                 } header: { Text("Practice") } footer: {
                     Text("“Your turn” plays each line again without sound, so you can say it while the words move. A playlist always continues to its next clip.")
+                }
+
+                Section {
+                    Picker("Time for my lines", selection: $player.myPace) {
+                        Text("Same as the actor").tag(1.0)
+                        Text("A little more").tag(1.25)
+                        Text("1.5 times as long").tag(1.5)
+                        Text("Twice as long").tag(2.0)
+                    }
+                    Toggle("Wait for me after my lines", isOn: $player.waitForMe)
+                } header: { Text("Role-play") } footer: {
+                    Text("AirPods in a role-play: a single press plays, pauses or continues. “Skip forward” goes to the next person, and “Skip back” goes to the start of this turn.")
                 }
 
                 Section {
@@ -87,7 +101,7 @@ struct SettingsView: View {
 
     private func reset() {
         player.resetSettings()
-        lyricSize = 32; lyricFont = .standard; lyricBlur = true; wordFill = true; showSounds = false
+        lyricSize = 32; lyricFont = .standard; lyricBlur = true; wordFill = true; showSounds = false; hideMyLines = false; showNotes = true
         movingBackground = true; pauseOnLookup = true; keepAwake = true
     }
 }

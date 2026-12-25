@@ -34,37 +34,44 @@ extension Clip {
 
 struct AccentSheet: View {
     let accent: Accent
-    /// The player has no settings button of its own, so its accent sheet has one.
-    var offersSettings = false
+    var body: some View {
+        ScrollView { AccentDetails(accent: accent).padding(24).padding(.top, 8) }
+            .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+    }
+}
+
+struct AccentDetails: View {
+    let accent: Accent
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 16) {
+                Text(accent.flag).font(.system(size: 58)).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(accent.name).font(.title.bold())
+                    if !accent.place.isEmpty { Text(accent.place).foregroundStyle(.secondary) }
+                }
+            }
+            if !accent.about.isEmpty { Text(accent.about).font(.title3) }
+            if !accent.listenFor.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Listen for").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                    ForEach(accent.listenFor, id: \.self) { Label($0, systemImage: "ear").font(.body) }
+                }
+            }
+            Text("Every speaker is different. These are common features, not rules.").font(.footnote).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The player has no settings button of its own, so its information sheet has one.
+struct SettingsButton: View {
     @State private var showSettings = false
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(spacing: 16) {
-                    Text(accent.flag).font(.system(size: 58)).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(accent.name).font(.title.bold())
-                        if !accent.place.isEmpty { Text(accent.place).foregroundStyle(.secondary) }
-                    }
-                }
-                if offersSettings {
-                    Button { showSettings = true } label: {
-                        Label("Settings", systemImage: "gearshape").font(.body.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 32)
-                    }
-                    .buttonStyle(.glass)
-                }
-                if !accent.about.isEmpty { Text(accent.about).font(.title3) }
-                if !accent.listenFor.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Listen for").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                        ForEach(accent.listenFor, id: \.self) { Label($0, systemImage: "ear").font(.body) }
-                    }
-                }
-                Text("Every speaker is different. These are common features, not rules.").font(.footnote).foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading).padding(24).padding(.top, 8)
+        Button { showSettings = true } label: {
+            Label("Settings", systemImage: "gearshape").font(.body.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 32)
         }
+        .buttonStyle(.glass)
         .sheet(isPresented: $showSettings) { SettingsView() }
-        .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
     }
 }

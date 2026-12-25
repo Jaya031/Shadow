@@ -15,6 +15,10 @@ struct HomeView: View {
                         if !recent.isEmpty {
                             Shelf("Recently Played") { ForEach(recent) { ClipCard(clip: $0) } }
                         }
+                        let scenes = library.clips.filter(\.canRolePlay)
+                        if !scenes.isEmpty {
+                            Shelf("Role-Play") { ForEach(scenes) { SceneCard(clip: $0) } }
+                        }
                         Shelf("Playlists") {
                             ForEach(library.playlists) { PlaylistCard(playlist: $0) }
                             NewPlaylistCard()
@@ -102,6 +106,36 @@ struct ClipCard: View {
             .frame(width: 158, alignment: .leading)
         }
         .buttonStyle(.plain)
+        .contextMenu { ClipMenu(clip: clip) }
+    }
+}
+
+/// Opens a clip directly as a role-play.
+struct SceneCard: View {
+    let clip: Clip
+    @Environment(Library.self) private var library
+    @Environment(Player.self) private var player
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        Button {
+            player.load(clip, from: library, autoplay: false)
+            player.pause()
+            router.showRolePlay = true
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: -10) { ForEach(clip.cast.prefix(4)) { RoleBadge(clip: clip, role: $0, size: 44) } }
+                Spacer(minLength: 0)
+                Text(clip.title).font(.headline).lineLimit(1)
+                Text(clip.cast.map(\.name).formatted(.list(type: .and))).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                if let label = clip.scene?.label, !label.isEmpty { Text(label).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+            }
+            .padding(16)
+            .frame(width: 250, height: 156, alignment: .leading)
+            .background(.white.opacity(0.09), in: .rect(cornerRadius: 24, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Role-play \(clip.title)")
         .contextMenu { ClipMenu(clip: clip) }
     }
 }
