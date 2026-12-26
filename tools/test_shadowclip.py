@@ -160,6 +160,25 @@ class CommandLine(unittest.TestCase):
         data["title"] = ""; (out / "draft.json").write_text(json.dumps(data)); self.call("pack", out)
         self.assertTrue((out / "Clip.shadowclip").exists())
 
+    def test_pictures_faces_and_focus(self):
+        out = self.dir / "pictures"; (out / "faces").mkdir(parents=True)
+        example = Path(__file__).parent.parent / "clips/example-scene"
+        (out / "audio.m4a").write_bytes((example / "audio.m4a").read_bytes())
+        d = json.loads((example / "draft.json").read_text()); d["focus"] = [0.25, 1]
+        (out / "draft.json").write_text(json.dumps(d)); (out / "picture.jpg").write_bytes(b"wide"); (out / "picture-2.jpg").write_bytes(b"two"); (out / "picture-3.png").write_bytes(b"three")
+        (out / "faces/tom.jpg").write_bytes(b"face")
+        self.call("pack", out, "--out", self.dir / "p.shadowclip")
+        file = plistlib.loads((self.dir / "p.shadowclip").read_bytes())
+        self.assertEqual(file["pictures"], [b"two", b"three"])
+        self.assertEqual((file["artwork"], file["clip"]["focus"]), (b"wide", [0.25, 1.0]))
+        self.assertEqual({r["id"]: r.get("photo") for r in file["clip"]["roles"]}, {"tom": b"face", "emma": None})
+        (out / "faces/nobody.png").write_bytes(b"x")
+        with self.assertRaises((SystemExit, AssertionError)): self.call("pack", out)
+        (out / "faces/nobody.png").unlink()
+        for wrong in ([2, 0], [0.5], ["a", 1]):
+            d["focus"] = wrong; (out / "draft.json").write_text(json.dumps(d))
+            with self.assertRaises((SystemExit, AssertionError)): self.call("pack", out)
+
     def test_quiet_recording_gets_louder_and_keeps_its_length(self):
         quiet = self.dir / "quiet.wav"
         shadowclip.run("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=4", "-af", "volume=-25dB", quiet)
