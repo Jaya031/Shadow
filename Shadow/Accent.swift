@@ -66,12 +66,13 @@ struct AccentDetails: View {
 
 /// The player has no settings button of its own, so its information sheet has one.
 struct SettingsButton: View {
+    var scene = false
     @State private var showSettings = false
     var body: some View {
         Button { showSettings = true } label: {
             Label("Settings", systemImage: "gearshape").font(.body.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 32)
         }
         .buttonStyle(.glass)
-        .sheet(isPresented: $showSettings) { SettingsView() }
+        .sheet(isPresented: $showSettings) { SettingsView(scene: scene) }
     }
 }

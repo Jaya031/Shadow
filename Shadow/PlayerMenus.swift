@@ -144,8 +144,6 @@ private struct OptionsPanel: View {
             PanelRow(title: "Voice volume", note: "\(Int((player.voiceLevel * 100).rounded())) percent", icon: "person.wave.2").accessibilityHidden(true)
             Slider(value: $player.voiceLevel, in: 0...1) { Text("Voice volume") }.padding(.leading, 62).padding(.trailing, 18).padding(.bottom, 8)
         }
-        PanelRow(title: "Audio output", note: "AirPods or iPhone speaker", icon: "airplay.audio").accessibilityHidden(true)
-            .overlay { RoutePicker().accessibilityLabel("Audio output") }   // Apple's own button, invisible on top of the row
         Divider().padding(.vertical, 6)
         Button(action: openSettings) { PanelRow(title: "All settings", note: "AirPods, lyrics, practice", icon: "gearshape") }
     }

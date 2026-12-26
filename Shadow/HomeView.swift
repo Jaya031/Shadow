@@ -103,7 +103,7 @@ struct ClipCard: View {
                 Text(clip.title).font(.subheadline.weight(.semibold)).lineLimit(1)
                 Text(clip.accentInfo?.name ?? clip.speaker).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
-            .frame(width: 158, alignment: .leading)
+            .frame(width: 158, alignment: .leading).contentShape(.rect)
         }
         .buttonStyle(.plain)
         .contextMenu { ClipMenu(clip: clip) }
@@ -119,20 +119,23 @@ struct SceneCard: View {
 
     var body: some View {
         Button {
-            player.load(clip, from: library, autoplay: false)
-            player.pause()
-            router.showRolePlay = true
+            router.openRolePlay(clip, player: player, library: library)
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: -10) { ForEach(clip.cast.prefix(4)) { RoleBadge(clip: clip, role: $0, size: 44) } }
-                Spacer(minLength: 0)
-                Text(clip.title).font(.headline).lineLimit(1)
-                Text(clip.cast.map(\.name).formatted(.list(type: .and))).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                if let label = clip.scene?.label, !label.isEmpty { Text(label).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
-            }
-            .padding(16)
-            .frame(width: 250, height: 156, alignment: .leading)
-            .background(.white.opacity(0.09), in: .rect(cornerRadius: 24, style: .continuous))
+            Banner(clip: clip, image: library.artwork(clip), radius: 24)
+                .overlay { LinearGradient(colors: [.clear, .black.opacity(0.25), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom).clipShape(.rect(cornerRadius: 24, style: .continuous)) }
+                .overlay(alignment: .bottomLeading) {
+                    HStack(alignment: .bottom, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(clip.title).font(.headline).lineLimit(1)
+                            Text(clip.cast.map(\.name).formatted(.list(type: .and))).font(.subheadline).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+                            if let label = clip.scene?.label, !label.isEmpty { Text(label).font(.caption).foregroundStyle(.white.opacity(0.75)).lineLimit(1) }
+                        }
+                        Spacer(minLength: 0)
+                        HStack(spacing: -8) { ForEach(clip.cast.prefix(4)) { RoleBadge(clip: clip, role: $0, size: 34) } }
+                    }
+                    .foregroundStyle(.white).padding(14)
+                }
+                .frame(width: 312).contentShape(.rect(cornerRadius: 24, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Role-play \(clip.title)")

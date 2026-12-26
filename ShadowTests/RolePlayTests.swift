@@ -34,7 +34,7 @@ final class RolePlayTests: PlayerTestCase {
         var file = try Self.exampleFile()
         XCTAssertNil(file.clip.scene)
         file.clip.scene = SceneInfo(show: "Show", season: 1, episode: 2, title: "T")
-        file.clip.roles = [Role(id: "a", name: "Ann", feels: "f")]
+        file.clip.roles = [Role(id: "a", name: "Ann", photo: Data([1, 2, 3]), feels: "f")]; file.clip.focus = [0.2, 0.7]
         file.clip.lines[0].who = "a"; file.clip.lines[0].tone = "dry"; file.clip.lines[0].means = "m"
         XCTAssertEqual(try ClipFile.decode(file.encoded()).clip, file.clip)
         XCTAssertEqual(file.clip.scene?.label, "Show · Season 1, Episode 2")
@@ -51,6 +51,7 @@ final class RolePlayTests: PlayerTestCase {
         let clip = try ClipFile.decode(Data(contentsOf: url)).clip
         XCTAssertEqual(clip.cast.map(\.name), ["Tom", "Emma"]); XCTAssertEqual(clip.turns.count, 8)
         XCTAssertTrue(clip.lines.allSatisfy { $0.who != nil && $0.tone != nil && $0.means != nil && $0.sounds != nil })
+        XCTAssertTrue(clip.cast.allSatisfy { $0.photo.flatMap(UIImage.init(data:)) != nil }, "Each person has a face")
     }
 
     // MARK: Function
@@ -108,13 +109,48 @@ final class RolePlayTests: PlayerTestCase {
         player.receive(.next); XCTAssertEqual(play?.turn, 1); XCTAssertEqual(play?.phase, .mine)
         player.skip(10); XCTAssertEqual(play?.turn, 2)
         player.receive(.previous); XCTAssertEqual(play?.turn, 1, "A turn that has just started goes to the one before")
-        player.perform(.restart); player.perform(.back); XCTAssertEqual(play?.turn, 0); player.rewindTurn(); XCTAssertEqual(play?.turn, 0)
+        player.performInScene(.restart); player.performInScene(.previousTurn); XCTAssertEqual(play?.turn, 0); player.rewindTurn(); XCTAssertEqual(play?.turn, 0)
         player.go(toLine: 1); XCTAssertEqual(play?.turn, 0); XCTAssertEqual(player.time, 0.75, accuracy: 0.01)
         player.seek(to: 3); XCTAssertEqual(play?.turn, 1); player.seek(to: 5.8); XCTAssertEqual(play?.turn, 3)
         player.skipTurn(); XCTAssertEqual(play?.phase, .finished); player.skipTurn(); XCTAssertEqual(play?.rounds, 1)
         player.rewindTurn(); XCTAssertEqual(play?.turn, 3); XCTAssertEqual(play?.phase, .mine)
         player.go(toTurn: 9); player.go(toTurn: -1); XCTAssertEqual(play?.turn, 3)
         player.perform(.slower); XCTAssertEqual(player.speed, 0.9)
+    }
+
+    func testEveryRolePlayShortcut() throws {
+        let store = UserDefaults.standard, keys = ["hideMyLines", "showNotes", "showSounds"], old = keys.map { store.object(forKey: $0) }
+        defer { for (k, v) in zip(keys, old) { store.set(v, forKey: k) } }
+        keys.forEach(store.removeObject)
+        player.performInScene(.nextTurn); XCTAssertNil(play, "Without a scene nothing happens")
+        let clip = try scene(); start("b", clip)
+        player.performInScene(.nextTurn); XCTAssertEqual(play?.turn, 1)
+        player.performInScene(.hear); XCTAssertEqual(play?.phase, .listen)
+        player.performInScene(.restart); XCTAssertEqual(play?.turn, 0)
+        player.performInScene(.otherPart); XCTAssertEqual(play?.mine, "a"); player.performInScene(.otherPart); XCTAssertEqual(play?.mine, "b", "It goes around")
+        let wait = player.waitForMe; player.performInScene(.wait); XCTAssertNotEqual(player.waitForMe, wait)
+        player.performInScene(.hideWords); XCTAssertTrue(store.bool(forKey: "hideMyLines")); player.performInScene(.hideWords); XCTAssertFalse(store.bool(forKey: "hideMyLines"))
+        player.performInScene(.tone); XCTAssertEqual(store.object(forKey: "showNotes") as? Bool, false, "The notes are on at first")
+        player.performInScene(.sounds); XCTAssertTrue(store.bool(forKey: "showSounds"))
+        player.performInScene(.slower); XCTAssertEqual(player.speed, 0.9); player.performInScene(.faster); player.performInScene(.faster); XCTAssertEqual(player.speed, 1.1)
+        player.performInScene(.normalSpeed); XCTAssertEqual(player.speed, 1)
+    }
+
+    /// The role-play and the player each have their own AirPods choices.
+    func testPressesAreSeparate() throws {
+        let clip = try scene(); player.doublePress = .faster; player.sceneDoublePress = .slower; player.sceneTriplePress = .normalSpeed
+        start("b", clip); player.receive(.next); XCTAssertEqual(player.speed, 0.9); player.receive(.previous); XCTAssertEqual(player.speed, 1)
+        player.endRolePlay(); player.receive(.next); XCTAssertEqual(player.speed, 1.1)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "sceneDoublePress"), "slower")
+        player.resetSettings(); XCTAssertEqual(player.sceneDoublePress, .nextTurn); XCTAssertEqual(player.sceneTriplePress, .previousTurn)
+    }
+
+    /// The information sheet pauses. The scene must not start behind it.
+    func testAPauseStopsTheCountdown() async throws {
+        let clip = try scene(); start("a", clip); XCTAssertEqual(play?.phase, .ready)
+        player.pause(); try await pause(Player.readyTime + 0.4)
+        XCTAssertFalse(player.isPlaying); XCTAssertEqual(play?.phase, .ready)
+        player.toggle(); XCTAssertTrue(player.isPlaying); XCTAssertEqual(play?.phase, .mine)
     }
 
     func testAMomentToGetReady() async throws {

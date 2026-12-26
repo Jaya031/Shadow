@@ -92,9 +92,11 @@ struct ClipRow: View {
 struct ClipMenu: View {
     let clip: Clip
     @Environment(Library.self) private var library
+    @Environment(Player.self) private var player
     @Environment(Router.self) private var router
 
     var body: some View {
+        if clip.canRolePlay { Button("Role-play", systemImage: "bubble.left.and.bubble.right") { router.openRolePlay(clip, player: player, library: library) } }
         Menu("Add to a playlist", systemImage: "text.badge.plus") {
             Button("New Playlist", systemImage: "plus") { router.newPlaylist(with: clip) }
             ForEach(library.playlists) { playlist in Button(playlist.name) { library.add(clip, to: playlist) } }

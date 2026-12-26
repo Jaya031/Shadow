@@ -91,7 +91,44 @@ final class Library {
 
     func folder(_ id: String) -> URL { root.appending(path: id) }
     func audioURL(_ clip: Clip) -> URL { folder(clip.id).appending(path: "audio.\(clip.audioExt)") }
-    func artwork(_ clip: Clip) -> UIImage? { UIImage(contentsOfFile: folder(clip.id).appending(path: "artwork").path) }
+    @ObservationIgnored private let cache = NSCache<NSString, NSArray>()
+    /// Changes when a picture changes, so every screen that shows one draws it again.
+    private var pictureCount = 0
+    static let mostPictures = 6
+
+    /// The first picture. Lists, cards and the lock screen use it.
+    func artwork(_ clip: Clip) -> UIImage? { pictures(clip).first }
+
+    /// All pictures of a clip, in order.
+    func pictures(_ clip: Clip) -> [UIImage] {
+        _ = pictureCount
+        if let known = cache.object(forKey: clip.id as NSString) as? [UIImage] { return known }
+        let images = pictureFiles(clip).compactMap { UIImage(contentsOfFile: $0.path) }
+        cache.setObject(images as NSArray, forKey: clip.id as NSString)
+        return images
+    }
+
+    /// Files: "artwork", then "picture-2", "picture-3" and so on.
+    private func pictureFiles(_ clip: Clip) -> [URL] {
+        (1...Self.mostPictures).map { folder(clip.id).appending(path: Self.pictureName($0)) }.filter { FileManager.default.fileExists(atPath: $0.path) }
+    }
+    private static func pictureName(_ number: Int) -> String { number == 1 ? "artwork" : "picture-\(number)" }
+
+    /// Replaces all pictures of a clip. An empty list removes them.
+    func setPictures(_ data: [Data], for clip: Clip) throws {
+        defer { forgetPicture(clip.id) }
+        for file in pictureFiles(clip) { try FileManager.default.removeItem(at: file) }
+        try Self.write(data, to: folder(clip.id))
+    }
+
+    private static func write(_ pictures: [Data], to folder: URL) throws {
+        for (i, data) in pictures.prefix(mostPictures).enumerated() { try data.write(to: folder.appending(path: pictureName(i + 1)), options: .atomic) }
+    }
+
+    private func forgetPicture(_ id: String) {
+        cache.removeObject(forKey: id as NSString)
+        pictureCount += 1
+    }
 
     func reload() {
         let folders = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.creationDateKey])) ?? []
@@ -112,7 +149,7 @@ final class Library {
         try fm.createDirectory(at: temp, withIntermediateDirectories: true)
         do {
             try file.audio.write(to: temp.appending(path: "audio.\(file.clip.audioExt)"))
-            try file.artwork?.write(to: temp.appending(path: "artwork"))
+            try Self.write([file.artwork].compactMap(\.self) + (file.pictures ?? []), to: temp)
             try PropertyListEncoder().encode(file.clip).write(to: temp.appending(path: "clip.plist"))
             let target = folder(file.clip.id)
             if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
@@ -121,12 +158,14 @@ final class Library {
             try? fm.removeItem(at: temp)
             throw error
         }
+        forgetPicture(file.clip.id)
         reload()
         return file.clip
     }
 
     func delete(_ clip: Clip) {
         try? FileManager.default.removeItem(at: folder(clip.id))
+        forgetPicture(clip.id)
         for i in playlists.indices { playlists[i].clipIDs.removeAll { $0 == clip.id } }
         lastPlayed[clip.id] = nil
         chunks[clip.id] = nil
@@ -136,8 +175,9 @@ final class Library {
 
     /// Writes a `.shadowclip` file for the share sheet.
     func export(_ clip: Clip) throws -> URL {
+        let pictures = pictureFiles(clip).compactMap { try? Data(contentsOf: $0) }
         let file = ClipFile(clip: clip, audio: try Data(contentsOf: audioURL(clip)),
-                            artwork: try? Data(contentsOf: folder(clip.id).appending(path: "artwork")))
+                            artwork: pictures.first, pictures: pictures.count > 1 ? Array(pictures.dropFirst()) : nil)
         let name = clip.title.components(separatedBy: CharacterSet(charactersIn: "/\\:?%*|\"<>\n")).joined(separator: "-")
         var short = name.prefix(80)
         while short.utf8.count > 200 { short.removeLast() }   // a file name can hold 255 bytes, and one emoji can use 28

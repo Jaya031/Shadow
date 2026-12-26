@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 struct Word: Codable, Hashable, Sendable {
@@ -36,6 +37,8 @@ struct Gloss: Codable, Hashable, Sendable {
 struct Role: Codable, Identifiable, Hashable, Sendable {
     var id: String
     var name: String
+    /// A small square picture of the face.
+    var photo: Data?
     var about: String?
     var feels: String?
     var wants: String?
@@ -107,6 +110,16 @@ struct Clip: Codable, Identifiable, Hashable, Sendable {
     var glossary: [String: Gloss]
     var roles: [Role]?
     var scene: SceneInfo?
+    /// The centre of the subject in the picture: x and y from 0 to 1, from the top left. Every cut keeps this point in view.
+    var focus: [Double]?
+
+    /// The focus point belongs to the first picture only.
+    var withoutFocus: Clip { var copy = self; copy.focus = nil; return copy }
+
+    var focusPoint: CGPoint {
+        guard let focus, focus.count == 2 else { return CGPoint(x: 0.5, y: 0.5) }
+        return CGPoint(x: min(1, max(0, focus[0])), y: min(1, max(0, focus[1])))
+    }
 
     func role(_ id: String?) -> Role? { roles?.first { $0.id == id } }
 
@@ -173,6 +186,8 @@ struct ClipFile: Codable, Sendable {
     var clip: Clip
     var audio: Data
     var artwork: Data?
+    /// More pictures of the scene, after the artwork.
+    var pictures: [Data]?
 
     static func decode(_ data: Data) throws -> ClipFile {
         let file = try PropertyListDecoder().decode(ClipFile.self, from: data)
