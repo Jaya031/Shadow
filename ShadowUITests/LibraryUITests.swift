@@ -44,7 +44,9 @@ final class LibraryUITests: UITestCase {
         more("Shared clip two", "About this accent"); see(app.staticTexts["Listen for"]); app.swipeDown(velocity: .fast)
         if app.staticTexts["Listen for"].exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap() }
 
-        app.tabBars.buttons["Search"].tap(); let search = see(app.searchFields.firstMatch); search.tap(); search.typeText("ireland")
+        app.tabBars.buttons["Search"].tap(); let search = see(app.searchFields.firstMatch); search.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 4) { search.tap() }   // a tap during the tab animation is lost
+        see(app.keyboards.firstMatch); search.typeText("ireland")
         see(button("More for Shared clip two")); XCTAssertFalse(button("More for My first week in London").exists)
         search.typeText("zzz"); wait("no result") { !button("More for Shared clip two").exists }
         relaunch(); app.tabBars.buttons["Library"].tap()
@@ -62,8 +64,7 @@ final class LibraryUITests: UITestCase {
 
     func testBrowseByAccentAndImportButton() {
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'British' AND label CONTAINS '2 clips'")).firstMatch
-        for _ in 0..<4 where !card.isHittable { app.swipeUp(velocity: .slow) }
-        see(card).tap(); see(button("About this accent")); see(button("More for My first week in London"))
+        see(aboveMiniPlayer(card)).tap(); see(button("About this accent")); see(button("More for My first week in London"))
         app.navigationBars.buttons.firstMatch.tap()
         tap("Import clips"); see(app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Cancel' OR label == 'Recents' OR label == 'Browse'")).firstMatch, 15)
     }

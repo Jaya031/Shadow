@@ -26,13 +26,18 @@ A `.shadowclip` file holds the audio, the timed words, the "sounds like" text an
 
    [`clips/example-scene/draft.json`](../clips/example-scene/draft.json) shows a scene, and [`clips/example/draft.json`](../clips/example/draft.json) shows a clip with one speaker.
 
-3. Make the clip file:
+3. If you want pictures, put them in the clip folder:
+   - `picture.jpg`, `picture-2.jpg` and so on, 6 at most. The first one is the cover. Wide pictures (16:9) are best.
+   - `faces/<id>.jpg`: a square picture of a person. The name is the `id` of the role.
+   - `focus` in `draft.json`: the centre of the subject in the first picture, for example `[0.5, 0.4]`. The numbers go from 0 to 1, from the left and from the top.
+
+4. Make the clip file:
 
    ```bash
    python3 tools/shadowclip.py pack clips/interview --out interview.shadowclip
    ```
 
-4. Send `interview.shadowclip` to your iPhone, for example through iCloud Drive. Import it with **+** in Shadow.
+5. Send `interview.shadowclip` to your iPhone, for example through iCloud Drive. Import it with **+** in Shadow.
 
    If you built Shadow with Xcode on a Mac, one command sends the clip over Wi-Fi or a cable and adds it to the library. The iPhone must be unlocked:
 

@@ -3,10 +3,12 @@ import SwiftUI
 /// A scene as a chat: the other person on the left, the learner on the right.
 struct RolePlayView: View {
     @Environment(Player.self) private var player
-    @Environment(\.dismiss) private var dismiss
+    @Environment(Router.self) private var router
     @AppStorage("movingBackground") private var movingBackground = true
     @AppStorage("keepAwake") private var keepAwake = true
     @State private var showInfo = false
+    /// A new part from the information sheet. The scene starts when the sheet is gone.
+    @State private var newPart: String?
     @State private var held: PlayerView.HeldWord?
     @State private var haptic = 0
     @State private var drag: CGFloat = 0
@@ -31,8 +33,14 @@ struct RolePlayView: View {
                 }
             }
             .foregroundStyle(.white)
+            .opensFaces()
             .offset(y: drag)
-            .sheet(isPresented: $showInfo) { ClipInfoSheet(clip: clip) }
+            .sheet(isPresented: $showInfo, onDismiss: {
+                if let newPart { player.startRolePlay(as: newPart) }
+                newPart = nil
+            }) {
+                ClipInfoSheet(clip: clip, offersSettings: true, scene: true, choosePart: player.rolePlay == nil ? nil : { newPart = $0; showInfo = false })
+            }
             .sheet(item: $held) { LookupSheet(word: $0.word.t, glossary: clip.glossary) }
             .sensoryFeedback(.impact(weight: .medium), trigger: haptic)
             .sensoryFeedback(trigger: player.rolePlay?.phase) { _, new in new == .mine ? .impact(weight: .heavy) : nil }   // so you can feel that it is your turn
@@ -52,7 +60,7 @@ struct RolePlayView: View {
 
     private func header(_ clip: Clip) -> some View {
         VStack(spacing: 10) {
-            Button { dismiss() } label: { Capsule().fill(.white.opacity(0.4)).frame(width: 38, height: 5).frame(width: 120, height: 24).contentShape(.rect) }
+            Button { router.exitRolePlay() } label: { Capsule().fill(.white.opacity(0.4)).frame(width: 38, height: 5).frame(width: 120, height: 24).contentShape(.rect) }
                 .padding(.vertical, -9.5)
                 .accessibilityLabel("Close role-play")
             HStack(spacing: 12) {
@@ -69,7 +77,12 @@ struct RolePlayView: View {
                 }
                 .accessibilityLabel("About this scene")
                 Spacer(minLength: 8)
-                SpeedControl()
+                SpeedButton()
+                Button { router.exitRolePlay() } label: {
+                    Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: 44, height: 44).glassEffect(.regular, in: .circle).contentShape(.circle)
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel("Exit role-play")
             }
         }
         .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 8)
@@ -77,7 +90,7 @@ struct RolePlayView: View {
         .highPriorityGesture(DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { drag = max(0, $0.translation.height) }
             .onEnded { value in
-                if value.translation.height > 120 || value.predictedEndTranslation.height > 320 { dismiss() }
+                if value.translation.height > 120 || value.predictedEndTranslation.height > 320 { router.exitRolePlay() }
                 else { withAnimation(.spring) { drag = 0 } }
             })
     }
@@ -99,6 +112,7 @@ struct CastView: View {
         let mine = clip.role(chosen) ?? player.lastRole(in: clip)
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
+                PictureStrip(clip: clip, images: player.pictures)
                 if let scene = clip.scene {
                     VStack(alignment: .leading, spacing: 8) {
                         if !scene.label.isEmpty { Text(scene.label).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.7)) }
@@ -126,7 +140,7 @@ struct CastView: View {
                             .background(.white.opacity(on ? 0.22 : 0.08), in: .rect(cornerRadius: 20, style: .continuous))
                             .contentShape(.rect)
                         }
-                        .accessibilityLabel("Play \(role.name)")
+                        .accessibilityLabel("Play \(role.name)").accessibilityHint(role.photo == nil ? "" : "Hold the picture to see it larger")
                         .accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
@@ -165,18 +179,41 @@ struct CastView: View {
     }
 }
 
-/// A coloured circle with the first letter of the name.
+/// The face of a person in a circle, or a coloured circle with the first letter of the name.
 struct RoleBadge: View {
     let clip: Clip
     let role: Role?
     var size: CGFloat = 32
+    @Environment(FacePeek.self) private var peek: FacePeek?
     private static let colours: [Color] = [.blue, .pink, .orange, .green, .purple, .teal]
+    private static let faces = NSCache<NSData, UIImage>()   // the chat draws often, so each face is decoded once
+
+    private var face: UIImage? {
+        guard let photo = role?.photo else { return nil }
+        if let known = Self.faces.object(forKey: photo as NSData) { return known }
+        guard let image = UIImage(data: photo) else { return nil }
+        Self.faces.setObject(image, forKey: photo as NSData)
+        return image
+    }
 
     var body: some View {
         let i = clip.roles?.firstIndex { $0.id == role?.id } ?? 0
-        Text(role?.name.prefix(1).uppercased() ?? "?").font(.system(size: size * 0.45, weight: .bold, design: .rounded)).foregroundStyle(.white)
-            .frame(width: size, height: size).background(Self.colours[i % Self.colours.count].gradient, in: .circle)
-            .accessibilityHidden(true)
+        let colour = Self.colours[i % Self.colours.count]
+        Group {
+            if let face { Image(uiImage: face).resizable().scaledToFill() }
+            else { Text(role?.name.prefix(1).uppercased() ?? "?").font(.system(size: size * 0.45, weight: .bold, design: .rounded)).foregroundStyle(.white) }
+        }
+        .frame(width: size, height: size).background(colour.gradient, in: .circle).clipShape(.circle)
+        .overlay { if face != nil { Circle().strokeBorder(.white.opacity(0.85), lineWidth: max(1, size * 0.035)) } }
+        .overlay {
+            if let face, let peek {
+                GeometryReader { geo in
+                    Color.clear.contentShape(.circle)
+                        .onLongPressGesture(minimumDuration: 0.25) { peek.face = .init(image: face, name: role?.name ?? "", from: geo.frame(in: .global)) }
+                }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -439,11 +476,16 @@ struct RolePlayControls: View {
 struct ClipInfoSheet: View {
     let clip: Clip
     var offersSettings = false
+    /// Opened from a role-play, so the role-play settings come first.
+    var scene = false
+    var choosePart: ((String) -> Void)?
+    @Environment(Player.self) private var player
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
-                if offersSettings { SettingsButton() }
+                if offersSettings { SettingsButton(scene: scene) }
+                PictureStrip(clip: clip, images: player.pictures)
                 if let scene = clip.scene { about(scene) }
                 if !clip.cast.isEmpty { people }
                 if clip.lines.contains(where: { $0.tone != nil || $0.means != nil }) { script }
@@ -451,6 +493,7 @@ struct ClipInfoSheet: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(24).padding(.top, 8)
         }
+        .opensFaces()
         .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
     }
 
@@ -482,6 +525,10 @@ struct ClipInfoSheet: View {
                     part("Feels", role.feels)
                     part("Wants", role.wants)
                     part("How to speak like \(role.name)", role.speaks)
+                    if let choosePart {
+                        if player.rolePlay?.mine == role.id { Label("This is your part", systemImage: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(.cyan) }
+                        else { Button { choosePart(role.id) } label: { Text("Be \(role.name)").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 28) }.buttonStyle(.glass) }
+                    }
                 }
                 .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(.white.opacity(0.07), in: .rect(cornerRadius: 20, style: .continuous))
             }

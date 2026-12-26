@@ -1,4 +1,5 @@
 import Observation
+import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -17,6 +18,18 @@ final class Router {
     var clipForNewPlaylist: Clip?
 
     struct SharedFile: Identifiable { let id = UUID(); let url: URL }
+
+    func openRolePlay(_ clip: Clip, player: Player, library: Library) {
+        player.load(clip, from: library, autoplay: false)
+        player.pause()
+        showRolePlay = true
+    }
+
+    /// Leaves a role-play completely. If it was opened from the player, the player closes too.
+    func exitRolePlay() {
+        showRolePlay = false
+        showPlayer = false
+    }
 
     func newPlaylist(with clip: Clip? = nil) {
         clipForNewPlaylist = clip
@@ -44,7 +57,6 @@ struct RootView: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory { bar }
         .tint(.cyan)
-        .environment(router)
         .fileImporter(isPresented: $router.importing, allowedContentTypes: Self.importTypes, allowsMultipleSelection: true) { result in
             switch result {
             case .success(let urls): Task { await library.importFiles(urls) }
@@ -73,6 +85,7 @@ struct RootView: View {
                 library.delete(clip)
             }
         } message: { _ in Text("This removes the audio, the lyrics and the saved chunks from the app.") }
+        .environment(router)   // last, so the player and the role-play get it too
     }
 }
 
@@ -114,6 +127,9 @@ struct MiniPlayer: View {
 
 struct EditClipView: View {
     @State var clip: Clip
+    @State private var pictures: [UIImage] = []
+    @State private var changedPicture = false
+    @State private var photos: [PhotosPickerItem] = []
     @Environment(Library.self) private var library
     @Environment(Player.self) private var player
     @Environment(\.dismiss) private var dismiss
@@ -121,6 +137,17 @@ struct EditClipView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    if let picture = pictures.first {
+                        HStack(spacing: 14) {
+                            Banner(clip: clip, image: picture, radius: 12)
+                            ArtworkTile(clip: clip, image: picture, size: 84)
+                        }
+                        .listRowInsets(.init(top: 12, leading: 14, bottom: 12, trailing: 14))
+                    }
+                    PhotosPicker(pictures.isEmpty ? "Choose pictures" : "Choose other pictures", selection: $photos, maxSelectionCount: Library.mostPictures, selectionBehavior: .ordered, matching: .images)
+                    if !pictures.isEmpty { Button(pictures.count == 1 ? "Remove the picture" : "Remove all \(pictures.count) pictures", role: .destructive) { pictures = []; photos = []; clip.focus = nil; changedPicture = true } }
+                } header: { Text("Pictures") } footer: { Text("Choose up to \(Library.mostPictures). The first one is the cover. Wide pictures (16:9) are best, and the app keeps faces in view.") }
                 Section("Clip") {
                     TextField("Title", text: $clip.title)
                     TextField("Speaker", text: $clip.speaker)
@@ -134,11 +161,29 @@ struct EditClipView: View {
                 }
             }
             .navigationTitle("Clip details").navigationBarTitleDisplayMode(.inline)
+            .onAppear { if !changedPicture { pictures = library.pictures(clip) } }
+            .task(id: photos) {
+                var new: [UIImage] = []
+                for photo in photos {
+                    if let data = try? await photo.loadTransferable(type: Data.self), let image = Picture.prepared(data) { new.append(image) }
+                }
+                guard !Task.isCancelled, let first = new.first else { return }
+                let focus = await Picture.focus(in: first)
+                guard !Task.isCancelled else { return }
+                clip.focus = focus
+                pictures = new
+                changedPicture = true
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        do { try library.update(clip); player.refresh(clip); dismiss() } catch { library.message = error.localizedDescription; dismiss() }
+                        do {
+                            if changedPicture { try library.setPictures(pictures.compactMap { $0.jpegData(compressionQuality: 0.85) }, for: clip) }
+                            try library.update(clip)
+                            player.refresh(clip)
+                            dismiss()
+                        } catch { library.message = error.localizedDescription; dismiss() }
                     }
                     .disabled(clip.title.trimmingCharacters(in: .whitespaces).isEmpty)
                 }

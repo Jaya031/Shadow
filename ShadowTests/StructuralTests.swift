@@ -413,6 +413,9 @@ final class PlayerStructureTests: PlayerTestCase {
         _ = try await FasterIntent().perform(); _ = try await FasterIntent().perform(); XCTAssertEqual(player.speed, 1.1)
         _ = try await NormalSpeedIntent().perform(); XCTAssertEqual(player.speed, 1)
         _ = try await RepeatLineIntent().perform(); XCTAssertNotNil(player.repeatedLine)
-        XCTAssertEqual(ShadowShortcuts.appShortcuts.count, 4)
+        _ = try await NextLineIntent().perform(); XCTAssertEqual(player.activeLine, 1)
+        _ = try await StartAgainIntent().perform(); XCTAssertEqual(player.time, 0, accuracy: 0.6)
+        _ = try await PreviousLineIntent().perform()
+        XCTAssertEqual(ShadowShortcuts.appShortcuts.count, 7)
     }
 }

@@ -2,6 +2,15 @@
 
 Each version of Shadow, newest first.
 
+## 1.3
+
+- A clip can have up to 6 pictures, and you can swipe through them to remember the scene. Banners and lists each get their own cut, with the subject still in view.
+- Each person in a role-play can have a face. Hold it to see it large.
+- You choose what a double and a triple AirPods press do in a scene. There are more actions to pick from, and more Siri phrases.
+- Hold a clip to open it directly as a role-play.
+- Audio output has its own button at the top of the player, and speed is now one button with a list.
+- Fixed: "Next line" stayed on the first line if you used it right after opening a clip.
+
 ## 1.2
 
 - Role-play: choose one person in a scene and speak their lines, and the other person answers. Your lines are on the right, like in a chat.

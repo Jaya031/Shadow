@@ -114,6 +114,11 @@ def build(draft, audio, artwork=None):
         clip["roles"] = roles
     if draft.get("scene"):
         clip["scene"] = {k: v for k, v in draft["scene"].items() if v not in (None, "")}
+    if draft.get("focus"):
+        focus = draft["focus"]
+        if len(focus) != 2 or not all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in focus):
+            raise SystemExit("'focus' needs two numbers from 0 to 1: the centre of the subject, from the left and from the top")
+        clip["focus"] = [float(v) for v in focus]
     file = {"clip": clip, "audio": audio}
     if artwork:
         file["artwork"] = artwork
@@ -200,8 +205,20 @@ def pack(a):
         sys.exit(f"{folder / 'draft.json'} does not exist. Run 'draft' first.")
     data = json.loads((folder / "draft.json").read_text())
     check_accent(data["accent"])
-    art = Path(a.artwork).read_bytes() if a.artwork else None
+    pictures = [Path(a.artwork)] if a.artwork else sorted((p for p in folder.glob("picture*") if p.suffix.lower() in (".jpg", ".jpeg", ".png")), key=lambda p: p.stem)
+    if len(pictures) > 6:
+        sys.exit("A clip can have 6 pictures at most")
+    art = pictures[0].read_bytes() if pictures else None
+    faces = {p.stem: p.read_bytes() for p in sorted((folder / "faces").glob("*")) if p.suffix.lower() in (".jpg", ".jpeg", ".png")}
+    unknown = set(faces) - {r.get("id") for r in data.get("roles") or []}
+    if unknown:
+        sys.exit(f"Pictures in 'faces' without a role: {', '.join(sorted(unknown))}. Name each picture like the 'id' of the role.")
     file, missing = build(data, (folder / "audio.m4a").read_bytes(), art)
+    if len(pictures) > 1:
+        file["pictures"] = [p.read_bytes() for p in pictures[1:]]
+    for role in file["clip"].get("roles", []):
+        if role["id"] in faces:
+            role["photo"] = faces[role["id"]]
     name = re.sub(r'[/\\:?%*|"<>\n]', "-", data["title"])[:80]
     while len(name.encode()) > 200:  # a file name can hold 255 bytes, and one emoji can use 28
         name = name[:-1]
@@ -288,7 +305,7 @@ def main():
     k = sub.add_parser("pack")
     k.add_argument("folder")
     k.add_argument("--out")
-    k.add_argument("--artwork")
+    k.add_argument("--artwork", help="a 16:9 picture. Default: picture.jpg, picture-2.jpg and so on in the clip folder")
     k.set_defaults(run=pack)
     n = sub.add_parser("send")
     n.add_argument("files", nargs="+")

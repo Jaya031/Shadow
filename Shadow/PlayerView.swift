@@ -97,7 +97,6 @@ struct PlayerView: View {
                 .padding(.vertical, -9.5)
                 .accessibilityLabel("Close player")
             HStack(spacing: 12) {
-                if let image = player.artwork { ArtworkTile(clip: clip, image: image, size: 52) }   // a letter tile only takes space from the title
                 VStack(alignment: .leading, spacing: 2) {
                     Text(clip.title).font(.headline).lineLimit(1)
                     let accent = clip.accentInfo
@@ -115,7 +114,8 @@ struct PlayerView: View {
                     }
                 }
                 Spacer(minLength: 8)
-                SpeedControl()
+                AudioButton()
+                SpeedButton()
             }
             PlayerMenus(clip: clip, picking: picking, startPicking: {
                 firstPick = nil
@@ -238,25 +238,31 @@ struct PressStyle: ButtonStyle {
     }
 }
 
-struct SpeedControl: View {
+/// Apple's list of AirPods and speakers. Apple's own button is invisible on top of the icon.
+struct AudioButton: View {
+    var body: some View {
+        Image(systemName: "airplay.audio").font(.body.weight(.semibold)).frame(width: 44, height: 44)
+            .glassEffect(.regular, in: .circle)
+            .overlay { RoutePicker() }
+            .contentShape(.circle)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Audio output").accessibilityAddTraits(.isButton)
+    }
+}
+
+struct SpeedButton: View {
     @Environment(Player.self) private var player
     @State private var choosing = false
 
     var body: some View {
-        HStack(spacing: 0) {
-            Button { player.setSpeed(player.speed - 0.05) } label: { Image(systemName: "minus").frame(width: 40, height: 44).contentShape(.rect) }
-                .accessibilityLabel("Slower")
-            // A button with a popover, not a Menu: a Menu keeps the touch, and then a swipe down cannot close the player.
-            Button { choosing = true } label: {
-                Text(Self.label(player.speed)).font(.body.weight(.semibold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6).frame(width: 50, height: 44).contentShape(.rect)
-            }
-            .popover(isPresented: $choosing) { list.presentationCompactAdaptation(.popover) }
-            .accessibilityLabel("Speed \(Self.label(player.speed))")
-            Button { player.setSpeed(player.speed + 0.05) } label: { Image(systemName: "plus").frame(width: 40, height: 44).contentShape(.rect) }
-                .accessibilityLabel("Faster")
+        // A button with a popover, not a Menu: a Menu keeps the touch, and then a swipe down cannot close the player.
+        Button { choosing = true } label: {
+            Text(Self.label(player.speed)).font(.body.weight(.semibold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.horizontal, 8).frame(width: 64, height: 44).glassEffect(.regular, in: .capsule).contentShape(.capsule)
         }
-        .font(.body.weight(.semibold))
-        .glassEffect(.regular, in: .capsule)
+        .buttonStyle(PressStyle())
+        .popover(isPresented: $choosing) { list.presentationCompactAdaptation(.popover) }
+        .accessibilityLabel("Speed \(Self.label(player.speed))")
     }
 
     private var list: some View {

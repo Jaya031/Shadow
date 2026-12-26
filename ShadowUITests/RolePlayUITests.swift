@@ -42,7 +42,48 @@ final class RolePlayUITests: UITestCase {
         let title = app.staticTexts["What happened before"]   // the sheet closes in steps: top of the text, half height, closed
         for _ in 0..<8 where title.exists { app.swipeDown(velocity: .fast) }
         wait("the sheet closes") { !title.exists }
-        choose("Practice", "Role-play"); see(button("Play Tom")); tap("Close role-play"); see(button("Close player"))
+        choose("Practice", "Role-play"); see(button("Play Tom")); tap("Close role-play")
+        see(button("Import clips")); XCTAssertFalse(button("Close player").exists, "A way out of the role-play never stops at the player")
+    }
+
+    /// Every way out goes to the Home screen, from both ways in.
+    func testExitAndHoldMenu() {
+        button("Role-play Is anyone sitting here?").press(forDuration: 1); tap("Role-play"); see(button("Play Tom"))
+        let strip = see(app.descendants(matching: .any)["Pictures of the scene"].firstMatch); XCTAssertEqual(strip.value as? String, "1 of 3")
+        strip.swipeLeft(); wait("the next picture") { strip.value as? String == "2 of 3" }; strip.swipeRight(); wait("the first picture") { strip.value as? String == "1 of 3" }
+        tap("Exit role-play"); see(button("Import clips")); wait("closed") { !button("Exit role-play").exists }
+        openPlayer("Is anyone sitting here?"); choose("Practice", "Role-play"); tap("Start as Tom"); see(text("You are Tom"))
+        tap("Exit role-play"); wait("home") { button("Import clips").isHittable }; XCTAssertFalse(button("Close player").exists)
+        openScene(); let from = button("Speed 1×").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 350))); wait("the swipe closes it") { button("Import clips").isHittable }
+    }
+
+    /// Hold a face to see it large. A tap on the face still chooses the part.
+    func testHoldAFace() {
+        openScene(); let card = reach(button("Play Emma")), large = app.buttons["Large picture of Emma"].firstMatch
+        let face = card.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 37, dy: 37))
+        face.press(forDuration: 0.7); see(large); XCTAssertGreaterThan(large.frame.width, app.frame.width * 0.7)
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.lifetime = .keepAlways; shot.name = "face"; add(shot)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); wait("it closes") { !large.exists }
+        XCTAssertFalse(see(card).isSelected, "A hold does not choose the part")
+        face.tap(); see(button("Start as Emma")); XCTAssertFalse(large.exists)
+        tap("About this scene"); app.swipeUp(); _ = reach(app.staticTexts["The people"])
+    }
+
+    /// Settings are two steps away: information, then Settings. The part can change there too.
+    func testSettingsAndPartThroughTheInformation() {
+        openScene(); tap("Start as Tom"); see(button("About this scene"))
+        // Other screens stay loaded behind this one, so count only a button that a finger can reach.
+        func reachable(_ label: String) -> XCUIElement? { app.buttons.matching(identifier: label).allElementsBoundByIndex.first { $0.isHittable } }
+        wait("no settings button on this screen") { reachable("Settings") == nil }
+        tap("About this scene"); wait("settings in the information") { reachable("Settings") != nil }
+        reachable("Settings")?.tap(); see(app.navigationBars["Settings"])
+        // From a role-play, its own shortcuts are the first ones in the list.
+        let press = reach(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'double press'")).firstMatch)
+        press.tap(); wait("the list opens") { reachable("Hear this line") != nil }
+        reachable("Hear this line")?.tap(); wait("the shortcut changes") { (press.value as? String ?? "").contains("Hear") || press.label.contains("Hear") }
+        tap("Done"); see(app.staticTexts["What happened before"])
+        reach(button("Be Emma")).tap(); see(text("You are Emma"), 12)
     }
 
     func testLargeText() {

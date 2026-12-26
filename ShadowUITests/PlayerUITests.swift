@@ -11,9 +11,8 @@ final class PlayerUITests: UITestCase {
         tap("Forward 10 seconds"); wait("15 s") { position == 15 }
         tap("Back 5 seconds"); wait("10 s") { position == 10 }
         tap("Back 10 seconds"); wait("0 s") { position == 0 }
-        tap("Slower"); see(button("Speed 0.95×"))
-        tap("Faster"); tap("Faster"); see(button("Speed 1.05×")).tap()
-        tap("0.5×"); see(button("Speed 0.5×"))
+        see(button("Speed 1×")).tap(); tap("0.5×"); see(button("Speed 0.5×"))
+        XCTAssertFalse(button("Slower").exists); XCTAssertTrue(see(button("Audio output")).isHittable)
         tap("Play"); wait("time moves") { position >= 1 }
         tap("Close player")
         see(button("Open player, My first week in London"))
@@ -84,12 +83,12 @@ final class PlayerUITests: UITestCase {
     func testSwipeDownClosesThePlayer() {
         openPlayer(); tap("Pause")
         let accent = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Accent:'")).firstMatch
-        for (name, start) in [("accent", accent), ("minus", button("Slower")), ("speed", button("Speed 1×")), ("plus", button("Faster")), ("practice", button("Practice")), ("options", button("Options"))] {
+        for (name, start) in [("accent", accent), ("audio", button("Audio output")), ("speed", button("Speed 1×")), ("practice", button("Practice")), ("options", button("Options"))] {
             let from = see(start).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 60)), withVelocity: .slow, thenHoldForDuration: 0.2)
             XCTAssertTrue(see(button("Speed 1×")).isHittable, "\(name): a short swipe keeps the player open and presses nothing")
             from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 350)))
-            wait("\(name): player closed") { !button("Slower").exists }
+            wait("\(name): player closed") { !button("Close player").exists }
             tap("Open player, My first week in London")
         }
     }
@@ -106,7 +105,7 @@ final class PlayerUITests: UITestCase {
     func testLargeText() {
         relaunch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
         openPlayer(); tap("Pause")
-        for label in ["Play", "Back 10 seconds", "Forward 10 seconds", "Practice", "Options", "Slower", "Faster"] {
+        for label in ["Play", "Back 10 seconds", "Forward 10 seconds", "Practice", "Options", "Audio output", "Speed 1×"] {
             XCTAssertTrue(see(button(label)).isHittable, label)
         }
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.lifetime = .keepAlways; shot.name = "large-text"; add(shot)

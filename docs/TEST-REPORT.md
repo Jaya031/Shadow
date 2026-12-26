@@ -92,3 +92,23 @@ Automatic tests no longer make a sound, and they use one simulator by default.
 ### Simpler player controls
 
 The full set passed again after the player layout changed: 113 of 113, in two runs (12 screen tests of the player and role-play, then the other 101). There are new checks for each item in the two dropdowns, a repeat that starts from a pause, the bar that stops it, and a swipe down that starts on a dropdown button. Every item was also opened by hand in the iPhone 14 Pro simulator. The simulator has no list of audio devices, so that part still needs a real iPhone.
+
+## Version 1.3: pictures, faces and role-play shortcuts
+
+Tested on 23 December 2026 on a hidden iPhone 17 simulator, with the sound off.
+
+| Part | Result |
+|---|---|
+| App tests | 124 tests. In the full run 122 passed and 2 failed. After the fixes below, all logic tests and the settings screen test passed again (104 of 104). I did not repeat the other 20 screen tests. |
+| Clip tool on the Mac | 16 of 16 pass |
+| Build for a real iPhone | Works |
+
+The new tests cover every cut of a picture, the focus point, shrinking large photos, swiping between pictures, holding a face, every role-play shortcut, the separate AirPods presses for the player and the role-play, the hold menu, and the way out of each screen.
+
+What the tests found:
+
+- "Next line" stayed on the first line when it came right after a clip opened (`testSiriIntents`). Fixed.
+- VoiceOver read the name of an AirPods shortcut twice and left out the chosen action (`testSettingsAndPartThroughTheInformation`). Fixed.
+- `testAWholeSceneAloneSkipsTheLongPause` failed once, when playback stopped in the middle of the scene. It then passed five times in a row, and again in the last run. I do not know the cause yet.
+
+The AirPods presses in a role-play were not tested on a real iPhone at this point.

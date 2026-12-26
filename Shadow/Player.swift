@@ -5,7 +5,7 @@ import UIKit
 
 /// What an AirPods press can do.
 enum PressAction: String, CaseIterable, Identifiable {
-    case forward, back, restart, nextLine, previousLine, repeatLine, slower, faster
+    case forward, back, restart, nextLine, previousLine, repeatLine, clipStart, sounds, slower, faster, normalSpeed
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -15,8 +15,33 @@ enum PressAction: String, CaseIterable, Identifiable {
         case .nextLine: "Next line"
         case .previousLine: "Previous line"
         case .repeatLine: "Repeat line on or off"
+        case .clipStart: "Start the clip again"
+        case .sounds: "Pronunciation on or off"
         case .slower: "Slower"
         case .faster: "Faster"
+        case .normalSpeed: "Normal speed"
+        }
+    }
+}
+
+/// What an AirPods press does in a role-play. It has its own settings, because a scene moves turn by turn.
+enum SceneAction: String, CaseIterable, Identifiable {
+    case nextTurn, previousTurn, hear, restart, otherPart, hideWords, wait, tone, sounds, slower, faster, normalSpeed
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .nextTurn: "Next turn"
+        case .previousTurn: "Back one turn"
+        case .hear: "Hear this line"
+        case .restart: "Start the scene again"
+        case .otherPart: "Play the other person"
+        case .hideWords: "Hide my words on or off"
+        case .wait: "Wait for me on or off"
+        case .tone: "Tone and meaning on or off"
+        case .sounds: "Pronunciation on or off"
+        case .slower: "Slower"
+        case .faster: "Faster"
+        case .normalSpeed: "Normal speed"
         }
     }
 }
@@ -77,7 +102,8 @@ final class Player {
     static let speeds: [Double] = [0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 1, 1.1, 1.25, 1.5]
 
     private(set) var clip: Clip?
-    private(set) var artwork: UIImage?
+    private(set) var pictures: [UIImage] = []
+    var artwork: UIImage? { pictures.first }
     private(set) var isPlaying = false
     private(set) var activeLine: Int?
     private(set) var repeatedLine: Int?
@@ -88,6 +114,8 @@ final class Player {
 
     var doublePress: PressAction { didSet { store.set(doublePress.rawValue, forKey: "doublePress") } }
     var triplePress: PressAction { didSet { store.set(triplePress.rawValue, forKey: "triplePress") } }
+    var sceneDoublePress: SceneAction { didSet { store.set(sceneDoublePress.rawValue, forKey: "sceneDoublePress") } }
+    var sceneTriplePress: SceneAction { didSet { store.set(sceneTriplePress.rawValue, forKey: "sceneTriplePress") } }
     /// "Your turn": after each line the same line plays again without sound, so the learner can speak it.
     /// 0 is off. 1 gives the same time as the speaker, 1.5 gives half as much again.
     var yourTurn: Double { didSet { store.set(yourTurn, forKey: "yourTurn"); restartPractice() } }
@@ -138,6 +166,8 @@ final class Player {
         speed = saved == 0 ? 1 : saved
         doublePress = PressAction(rawValue: store.string(forKey: "doublePress") ?? "") ?? .forward
         triplePress = PressAction(rawValue: store.string(forKey: "triplePress") ?? "") ?? .back
+        sceneDoublePress = SceneAction(rawValue: store.string(forKey: "sceneDoublePress") ?? "") ?? .nextTurn
+        sceneTriplePress = SceneAction(rawValue: store.string(forKey: "sceneTriplePress") ?? "") ?? .previousTurn
         voiceLevel = store.object(forKey: "voiceLevel") as? Double ?? 1
         playStyle = PlayStyle(rawValue: store.string(forKey: "playStyle") ?? "") ?? .alone
         waitForMe = store.bool(forKey: "waitForMe")
@@ -149,6 +179,7 @@ final class Player {
         skipButtonsOnLockScreen = store.bool(forKey: "skipButtons")
         av.actionAtItemEnd = .pause
         av.volume = Float(voiceLevel)
+        av.isMuted = Self.isTest
         av.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 30), queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -180,7 +211,7 @@ final class Player {
         av.pause()
         isPlaying = false
         self.clip = clip
-        artwork = library.artwork(clip)
+        pictures = library.pictures(clip)
         repeatedLine = nil
         activeLine = nil
         pendingSeek = nil
@@ -189,33 +220,19 @@ final class Player {
         let asset = AVURLAsset(url: library.audioURL(clip), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
         let item = AVPlayerItem(asset: asset)
         item.audioTimePitchAlgorithm = .timeDomain   // keeps the voice pitch the same at every speed
-        #if DEBUG
-        if Self.isTest { Self.silence(item) }
-        #endif
         av.replaceCurrentItem(with: item)
         store.set(clip.id, forKey: "lastClip")
         let position = store.double(forKey: "position.\(clip.id)")
-        if !fromStart, position > 0, position < clip.duration - 1 { seek(to: position) }
+        if !fromStart, position > 0, position < clip.duration - 1 { seek(to: position) } else { refreshActiveLine() }   // "Next line" must work before the first clock tick
         updateNowPlaying()
         if autoplay { play() }
     }
 
+    /// Automatic tests play at normal speed, so the player is muted from the start. Somebody may be working on the same Mac.
     #if DEBUG
-    /// Automatic tests play at normal speed, so they are muted. Somebody may be working on the same Mac.
-    private static let isTest = ["SHADOW_TEST_FOLDER", "XCTestConfigurationFilePath"].contains { ProcessInfo.processInfo.environment[$0] != nil }
-
-    private static func silence(_ item: AVPlayerItem) {
-        Task {
-            guard let tracks = try? await item.asset.loadTracks(withMediaType: .audio) else { return }
-            let mix = AVMutableAudioMix()
-            mix.inputParameters = tracks.map { track in
-                let p = AVMutableAudioMixInputParameters(track: track)
-                p.setVolume(0, at: .zero)
-                return p
-            }
-            item.audioMix = mix
-        }
-    }
+    static let isTest = ["SHADOW_TEST_FOLDER", "XCTestConfigurationFilePath"].contains { ProcessInfo.processInfo.environment[$0] != nil }
+    #else
+    static let isTest = false
     #endif
 
     func restoreLast(from library: Library) {
@@ -229,7 +246,7 @@ final class Player {
         av.replaceCurrentItem(with: nil)
         isPlaying = false
         clip = nil
-        artwork = nil
+        pictures = []
         activeLine = nil
         repeatedLine = nil
         pendingSeek = nil
@@ -265,10 +282,12 @@ final class Player {
     func refresh(_ changed: Clip) {
         guard clip?.id == changed.id else { return }
         clip = changed
+        pictures = library?.pictures(changed) ?? []
         updateNowPlaying()
     }
 
     func pause() {
+        readyTask?.cancel()   // the "get ready" countdown must not start the scene behind an open sheet
         av.pause()
         isPlaying = false
         savePosition()
@@ -381,7 +400,7 @@ final class Player {
         voiceLevel = 1
         playStyle = .alone; waitForMe = false; myPace = 1.25
         yourTurn = 0; lineRepeats = 1; endAction = .stop
-        doublePress = .forward; triplePress = .back; remoteSkip = 5; skipButtonsOnLockScreen = false
+        doublePress = .forward; triplePress = .back; sceneDoublePress = .nextTurn; sceneTriplePress = .previousTurn; remoteSkip = 5; skipButtonsOnLockScreen = false
         setSpeed(1)
     }
 
@@ -409,13 +428,13 @@ final class Player {
 
     /// Volume and rate are decided in one place, so that the modes cannot disagree.
     private func applyVoice() {
-        av.isMuted = isYourTurn || isSilentPart
+        av.isMuted = isSilent || Self.isTest
         av.volume = Float(voiceLevel * (rolePlay?.phase == .mine && playStyle == .together ? 0.35 : 1))
         applyRate()
     }
 
     /// What the learner hears now. Used by the tests.
-    var isSilent: Bool { av.isMuted }
+    var isSilent: Bool { isYourTurn || isSilentPart }
     var volume: Double { Double(av.volume) }
     var rate: Double { Double(currentRate) }
 
@@ -545,24 +564,43 @@ final class Player {
     }
 
     func perform(_ action: PressAction) {
-        if rolePlay != nil {   // in a scene, one step is one person's turn
-            switch action {
-            case .forward, .nextLine: return skipTurn()
-            case .back, .previousLine, .restart, .repeatLine: return rewindTurn()
-            case .slower, .faster: break
-            }
-        }
         switch action {
         case .forward: skip(remoteSkip)
         case .back: skip(-remoteSkip)
         case .restart: rewind()
-        case .nextLine: go(toLine: (activeLine ?? -1) + 1)
+        case .nextLine: go(toLine: (activeLine ?? repeatedLine ?? -1) + 1)   // a repeated line counts even before its first word
         case .previousLine: go(toLine: max(0, (activeLine ?? 0) - 1))
         case .repeatLine: toggleRepeat()
+        case .clipStart: seek(to: 0)
+        case .sounds: flip("showSounds", default: false)
         case .slower: setSpeed(speed - 0.1)
         case .faster: setSpeed(speed + 0.1)
+        case .normalSpeed: setSpeed(1)
         }
     }
+
+    func performInScene(_ action: SceneAction) {
+        guard let clip, let r = rolePlay else { return }
+        switch action {
+        case .nextTurn: skipTurn()
+        case .previousTurn: rewindTurn()
+        case .hear: hear(turn: r.turn)
+        case .restart: startScene()
+        case .otherPart:
+            let i = clip.cast.firstIndex { $0.id == r.mine } ?? 0
+            startRolePlay(as: clip.cast[(i + 1) % clip.cast.count].id)
+        case .hideWords: flip("hideMyLines", default: false)
+        case .wait: waitForMe.toggle()
+        case .tone: flip("showNotes", default: true)
+        case .sounds: perform(.sounds)
+        case .slower: perform(.slower)
+        case .faster: perform(.faster)
+        case .normalSpeed: perform(.normalSpeed)
+        }
+    }
+
+    /// Changes a setting that the screens read with `@AppStorage`.
+    private func flip(_ key: String, default value: Bool) { store.set(!(store.object(forKey: key) as? Bool ?? value), forKey: key) }
 
     // MARK: Clock
 
@@ -686,8 +724,8 @@ final class Player {
         case .play: play()
         case .pause: pause()
         case .toggle: toggle()
-        case .next: perform(doublePress)
-        case .previous: perform(triplePress)
+        case .next: if rolePlay != nil { performInScene(sceneDoublePress) } else { perform(doublePress) }
+        case .previous: if rolePlay != nil { performInScene(sceneTriplePress) } else { perform(triplePress) }
         case .skipForward: skip(remoteSkip)
         case .skipBack: skip(-remoteSkip)
         }
@@ -740,7 +778,7 @@ final class Player {
             MPNowPlayingInfoPropertyDefaultPlaybackRate: speed,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
         ]
-        if let artwork { info[MPMediaItemPropertyArtwork] = Self.mediaArtwork(artwork) }
+        if let artwork { info[MPMediaItemPropertyArtwork] = Self.mediaArtwork(artwork.squareCut(focus: clip.focusPoint)) }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 

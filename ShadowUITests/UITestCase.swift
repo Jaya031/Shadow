@@ -44,10 +44,15 @@ import XCTest
         see(button("More for \(title)"))
         // The mini player can cover the row, and large text can put the row below the screen: scroll the row clear first.
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
-        let bar = app.buttons.matching(NSPredicate(format: "label == 'Not playing' OR label BEGINSWITH 'Open player'")).firstMatch
-        for _ in 0..<6 where row.frame.midY > see(bar).frame.minY - 20 { app.swipeUp(velocity: .slow) }
-        row.tap()
+        aboveMiniPlayer(row).tap()
         see(button("Close player"))
+    }
+
+    /// Scrolls until the mini player does not cover an element.
+    func aboveMiniPlayer(_ e: XCUIElement) -> XCUIElement {
+        let bar = app.buttons.matching(NSPredicate(format: "label == 'Not playing' OR label BEGINSWITH 'Open player'")).firstMatch
+        for _ in 0..<6 where !e.exists || e.frame.midY > see(bar).frame.minY - 20 { app.swipeUp(velocity: .slow) }
+        return e
     }
 
     /// Opens one of the two dropdowns below the title and taps an item.

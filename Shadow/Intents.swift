@@ -16,7 +16,31 @@ struct NormalSpeedIntent: AudioPlaybackIntent {
 }
 struct RepeatLineIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Repeat Line"
-    @MainActor func perform() async throws -> some IntentResult { Player.shared.toggleRepeat(); return .result() }
+    @MainActor func perform() async throws -> some IntentResult {
+        if Player.shared.rolePlay != nil { Player.shared.performInScene(.hear) } else { Player.shared.toggleRepeat() }
+        return .result()
+    }
+}
+struct NextLineIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Next Line"
+    @MainActor func perform() async throws -> some IntentResult {
+        if Player.shared.rolePlay != nil { Player.shared.performInScene(.nextTurn) } else { Player.shared.perform(.nextLine) }
+        return .result()
+    }
+}
+struct PreviousLineIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Previous Line"
+    @MainActor func perform() async throws -> some IntentResult {
+        if Player.shared.rolePlay != nil { Player.shared.performInScene(.previousTurn) } else { Player.shared.perform(.previousLine) }
+        return .result()
+    }
+}
+struct StartAgainIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Start Again"
+    @MainActor func perform() async throws -> some IntentResult {
+        if Player.shared.rolePlay != nil { Player.shared.performInScene(.restart) } else { Player.shared.perform(.clipStart) }
+        return .result()
+    }
 }
 
 struct ShadowShortcuts: AppShortcutsProvider {
@@ -29,5 +53,11 @@ struct ShadowShortcuts: AppShortcutsProvider {
                     shortTitle: "Normal speed", systemImageName: "gauge.with.dots.needle.50percent")
         AppShortcut(intent: RepeatLineIntent(), phrases: ["Repeat line in \(.applicationName)", "Repeat this line in \(.applicationName)"],
                     shortTitle: "Repeat line", systemImageName: "repeat.1")
+        AppShortcut(intent: NextLineIntent(), phrases: ["Next line in \(.applicationName)", "Next turn in \(.applicationName)"],
+                    shortTitle: "Next line", systemImageName: "forward.end.fill")
+        AppShortcut(intent: PreviousLineIntent(), phrases: ["Previous line in \(.applicationName)", "Go back in \(.applicationName)"],
+                    shortTitle: "Previous line", systemImageName: "backward.end.fill")
+        AppShortcut(intent: StartAgainIntent(), phrases: ["Start again in \(.applicationName)"],
+                    shortTitle: "Start again", systemImageName: "arrow.counterclockwise")
     }
 }

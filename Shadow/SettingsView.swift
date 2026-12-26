@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct SettingsView: View {
+    /// Opened from a role-play: its settings come first.
+    var scene = false
     @Environment(Player.self) private var player
     @Environment(\.dismiss) private var dismiss
     @AppStorage("lyricSize") private var lyricSize = 32.0
@@ -19,44 +21,7 @@ struct SettingsView: View {
         @Bindable var player = player
         NavigationStack {
             Form {
-                Section {
-                    Picker("Your turn", selection: $player.yourTurn) {
-                        Text("Off").tag(0.0)
-                        Text("Same time as the speaker").tag(1.0)
-                        Text("1.5 times as long").tag(1.5)
-                        Text("Twice as long").tag(2.0)
-                    }
-                    Stepper(value: $player.lineRepeats, in: 1...5) {
-                        LabeledContent("Hear each line", value: player.lineRepeats == 1 ? "Once" : "\(player.lineRepeats) times")
-                    }
-                    Picker("When a clip ends", selection: $player.endAction) { ForEach(EndAction.allCases) { Text($0.label).tag($0) } }
-                } header: { Text("Practice") } footer: {
-                    Text("“Your turn” plays each line again without sound, so you can say it while the words move. A playlist always continues to its next clip.")
-                }
-
-                Section {
-                    Picker("Time for my lines", selection: $player.myPace) {
-                        Text("Same as the actor").tag(1.0)
-                        Text("A little more").tag(1.25)
-                        Text("1.5 times as long").tag(1.5)
-                        Text("Twice as long").tag(2.0)
-                    }
-                    Toggle("Wait for me after my lines", isOn: $player.waitForMe)
-                } header: { Text("Role-play") } footer: {
-                    Text("AirPods in a role-play: a single press plays, pauses or continues. “Skip forward” goes to the next person, and “Skip back” goes to the start of this turn.")
-                }
-
-                Section {
-                    LabeledContent("Skip length") {
-                        Picker("Skip length", selection: $player.remoteSkip) { Text("5 s").tag(5.0); Text("10 s").tag(10.0) }
-                            .pickerStyle(.segmented).labelsHidden().frame(width: 140)
-                    }
-                    Picker("Double press", selection: $player.doublePress) { ForEach(PressAction.allCases) { Text($0.label).tag($0) } }
-                    Picker("Triple press", selection: $player.triplePress) { ForEach(PressAction.allCases) { Text($0.label).tag($0) } }
-                    LabeledContent("Last command", value: player.lastRemoteCommand)
-                } header: { Text("AirPods") } footer: {
-                    Text("A single press plays or pauses. Press your AirPods, then read “Last command” to see what the iPhone sent.")
-                }
+                if scene { rolePlay; practice } else { practice; rolePlay }
 
                 Section {
                     Toggle("Skip buttons", isOn: $player.skipButtonsOnLockScreen)
@@ -82,9 +47,9 @@ struct SettingsView: View {
                     Toggle("Keep the screen on while playing", isOn: $keepAwake)
                 }
 
-                Section("Speed with Siri") {
-                    Text("“Slower in Shadow”\n“Faster in Shadow”\n“Normal speed in Shadow”\n“Repeat line in Shadow”")
-                }
+                Section {
+                    Text("“Next line in Shadow”\n“Go back in Shadow”\n“Repeat line in Shadow”\n“Start again in Shadow”\n“Slower in Shadow”\n“Faster in Shadow”\n“Normal speed in Shadow”")
+                } header: { Text("Siri shortcuts") } footer: { Text("They work in the player and in a role-play. You can also find them in the Shortcuts app.") }
 
                 Section {
                     Button("Reset all settings", role: .destructive) { confirmReset = true }
@@ -97,6 +62,60 @@ struct SettingsView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .tint(.cyan)
+    }
+
+    @ViewBuilder private var practice: some View {
+        @Bindable var player = player
+        Section {
+            Picker("Your turn", selection: $player.yourTurn) {
+                Text("Off").tag(0.0)
+                Text("Same time as the speaker").tag(1.0)
+                Text("1.5 times as long").tag(1.5)
+                Text("Twice as long").tag(2.0)
+            }
+            Stepper(value: $player.lineRepeats, in: 1...5) {
+                LabeledContent("Hear each line", value: player.lineRepeats == 1 ? "Once" : "\(player.lineRepeats) times")
+            }
+            Picker("When a clip ends", selection: $player.endAction) { ForEach(EndAction.allCases) { Text($0.label).tag($0) } }
+        } header: { Text("Player") } footer: {
+            Text("“Your turn” plays each line again without sound, so you can say it while the words move. A playlist always continues to its next clip.")
+        }
+
+        Section {
+            LabeledContent("Skip length") {
+                Picker("Skip length", selection: $player.remoteSkip) { Text("5 s").tag(5.0); Text("10 s").tag(10.0) }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 140)
+            }
+            Picker("Double press", selection: $player.doublePress) { ForEach(PressAction.allCases) { Text($0.label).tag($0) } }
+            Picker("Triple press", selection: $player.triplePress) { ForEach(PressAction.allCases) { Text($0.label).tag($0) } }
+            LabeledContent("Last command", value: player.lastRemoteCommand)
+        } header: { Text("AirPods shortcuts in the player") } footer: {
+            Text("A single press plays or pauses. Press your AirPods, then read “Last command” to see what the iPhone sent.")
+        }
+    }
+
+    @ViewBuilder private var rolePlay: some View {
+        @Bindable var player = player
+        Section {
+            Picker("On my lines", selection: $player.playStyle) { ForEach(PlayStyle.allCases) { Text($0.label).tag($0) } }
+            Picker("Time for my lines", selection: $player.myPace) {
+                Text("Same as the actor").tag(1.0)
+                Text("A little more").tag(1.25)
+                Text("1.5 times as long").tag(1.5)
+                Text("Twice as long").tag(2.0)
+            }
+            Toggle("Wait for me after my lines", isOn: $player.waitForMe)
+            Toggle("Hide my words", isOn: $hideMyLines)
+            Toggle("Show tone and meaning", isOn: $showNotes)
+            if scene { Toggle("Show pronunciation", isOn: $showSounds) }
+        } header: { Text("Role-play") } footer: { Text(player.playStyle.detail) }
+
+        Section {
+            Picker("Double press", selection: $player.sceneDoublePress) { ForEach(SceneAction.allCases) { Text($0.label).tag($0) } }
+            Picker("Triple press", selection: $player.sceneTriplePress) { ForEach(SceneAction.allCases) { Text($0.label).tag($0) } }
+        } header: { Text("AirPods shortcuts in a role-play") } footer: {
+            Text("A single press plays, pauses or continues after your line.")
+        }
     }
 
     private func reset() {

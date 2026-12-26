@@ -1,4 +1,5 @@
 import SwiftUI
+import Vision
 
 /// Colours for a clip: from its picture if it has one, otherwise from its ID (always the same for one clip).
 enum Palette {
@@ -37,7 +38,7 @@ struct ArtworkTile: View {
     var body: some View {
         Group {
             if let image {
-                Image(uiImage: image).resizable().scaledToFill()
+                FocusedImage(image: image, focus: clip.focusPoint)
             } else {
                 LinearGradient(colors: Array(Palette.colours(for: clip, image: nil).prefix(2)), startPoint: .topLeading, endPoint: .bottomTrailing)
                     .overlay {
@@ -48,6 +49,125 @@ struct ArtworkTile: View {
         .frame(width: size, height: size)
         .clipShape(.rect(cornerRadius: rounded ? size * 0.16 : 0, style: .continuous))
         .accessibilityHidden(true)
+    }
+}
+
+/// Fills any shape with a picture and keeps its subject as near to the centre as the edges allow.
+struct FocusedImage: View {
+    let image: UIImage
+    let focus: CGPoint
+
+    var body: some View {
+        GeometryReader { geo in
+            let r = Picture.placement(of: image.size, in: geo.size, focus: focus)
+            Image(uiImage: image).resizable().frame(width: r.width, height: r.height).offset(x: r.minX, y: r.minY)
+        }
+        .clipped()
+        .allowsHitTesting(false)   // the parts outside the cut are invisible, but they would still take taps
+    }
+}
+
+/// A wide picture. 16:9 is the shape of the source, so nothing is lost there.
+struct Banner: View {
+    let clip: Clip
+    let image: UIImage?
+    var ratio: CGFloat = 16 / 9
+    var radius: CGFloat = 20
+
+    var body: some View {
+        Group {
+            if let image { FocusedImage(image: image, focus: clip.focusPoint) }
+            else { LinearGradient(colors: Array(Palette.colours(for: clip, image: nil).prefix(2)), startPoint: .topLeading, endPoint: .bottomTrailing) }
+        }
+        .aspectRatio(ratio, contentMode: .fit)
+        .clipShape(.rect(cornerRadius: radius, style: .continuous))
+        .accessibilityHidden(true)
+    }
+}
+
+/// The pictures of a scene, with a swipe between them.
+struct PictureStrip: View {
+    let clip: Clip
+    let images: [UIImage]
+    @State private var shown: Int? = 0
+
+    var body: some View {
+        if !images.isEmpty {
+            VStack(spacing: 10) {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 10) {
+                        ForEach(images.indices, id: \.self) { i in
+                            Banner(clip: i == 0 ? clip : clip.withoutFocus, image: images[i]).containerRelativeFrame(.horizontal).id(i)
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .scrollTargetBehavior(.viewAligned(limitBehavior: .always)).scrollPosition(id: $shown).scrollIndicators(.hidden)
+                .clipShape(.rect(cornerRadius: 20, style: .continuous))
+                if images.count > 1 {
+                    HStack(spacing: 7) {
+                        ForEach(images.indices, id: \.self) { i in
+                            Circle().fill(.white.opacity(i == (shown ?? 0) ? 0.95 : 0.3)).frame(width: 7, height: 7)
+                        }
+                    }
+                    .animation(.snappy, value: shown)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Pictures of the scene").accessibilityValue("\((shown ?? 0) + 1) of \(images.count)")
+            .accessibilityAdjustableAction { direction in
+                withAnimation { shown = min(images.count - 1, max(0, (shown ?? 0) + (direction == .increment ? 1 : -1))) }
+            }
+        }
+    }
+}
+
+enum Picture {
+    /// Where a picture goes, so that it fills the box and the focus point is as central as possible.
+    static func placement(of size: CGSize, in box: CGSize, focus: CGPoint) -> CGRect {
+        guard size.width > 0, size.height > 0 else { return CGRect(origin: .zero, size: box) }
+        let scale = max(box.width / size.width, box.height / size.height)
+        let w = size.width * scale, h = size.height * scale
+        return CGRect(x: min(0, max(box.width - w, box.width / 2 - focus.x * w)), y: min(0, max(box.height - h, box.height / 2 - focus.y * h)), width: w, height: h)
+    }
+
+    /// Makes a photo small enough to store, turned the right way up.
+    static func prepared(_ data: Data, longest: CGFloat = 1600) -> UIImage? {
+        guard let image = UIImage(data: data), image.size.width > 0, image.size.height > 0 else { return nil }
+        let scale = min(1, longest / max(image.size.width * image.scale, image.size.height * image.scale)) * image.scale
+        let size = CGSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+    }
+
+    /// The centre of the faces, or of the part that people look at first. Nothing leaves the iPhone.
+    static func focus(in image: UIImage) async -> [Double]? {
+        guard let cg = image.cgImage else { return nil }
+        return await Task.detached {
+            let faces = VNDetectFaceRectanglesRequest(), look = VNGenerateAttentionBasedSaliencyImageRequest()
+            let handler = VNImageRequestHandler(cgImage: cg)
+            try? handler.perform([faces])
+            var boxes = (faces.results ?? []).map(\.boundingBox)
+            if boxes.isEmpty {
+                try? handler.perform([look])
+                boxes = (look.results?.first?.salientObjects ?? []).map(\.boundingBox)
+            }
+            guard let first = boxes.first else { return nil }
+            let all = boxes.dropFirst().reduce(first) { $0.union($1) }
+            return [all.midX, 1 - all.midY]   // Vision counts from the bottom
+        }.value
+    }
+}
+
+extension UIImage {
+    /// The square for the lock screen, with the same cut as in the lists.
+    func squareCut(focus: CGPoint) -> UIImage {
+        let side = min(size.width, size.height)
+        guard side > 0, size.width != size.height else { return self }
+        let box = CGSize(width: side, height: side)
+        return UIGraphicsImageRenderer(size: box).image { _ in draw(in: Picture.placement(of: size, in: box, focus: focus)) }
     }
 }
 
